@@ -6,6 +6,7 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface ConfirmOptions { title?: string; confirmLabel?: string; cancelLabel?: string; destructive?: boolean }
@@ -28,6 +29,7 @@ export function promptDialog(message: string, initial = "", opts: PromptOptions 
 }
 
 export function DialogHost() {
+  const { tr } = useI18n();
   const [req, setReq] = useState<Req | null>(null);
   const [text, setText] = useState("");
   useEffect(() => {
@@ -49,7 +51,7 @@ export function DialogHost() {
       <DialogContent className={cn(prompt.opts.multiline && "sm:max-w-3xl")}>
         <form className="grid min-w-0 gap-4" onSubmit={(event) => { event.preventDefault(); if (!invalid) close(true); }}>
           <DialogHeader className="pr-5">
-            <DialogTitle>{opts.title ?? "Add details"}</DialogTitle>
+            <DialogTitle>{opts.title ?? tr("Add details", "ዝርዝሮችን ያክሉ")}</DialogTitle>
             <DialogDescription>{prompt.message}</DialogDescription>
           </DialogHeader>
           <div className="min-w-0 space-y-1.5">
@@ -60,8 +62,8 @@ export function DialogHost() {
             {max !== undefined && <p className={cn("text-right text-xs", text.length > max ? "text-destructive" : "text-muted-foreground")}>{text.length.toLocaleString()} / {max.toLocaleString()}</p>}
           </div>
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => close(false)}>{opts.cancelLabel ?? "Cancel"}</Button>
-            <Button type="submit" variant={opts.destructive ? "destructive" : "default"} disabled={invalid}>{opts.confirmLabel ?? "Save"}</Button>
+            <Button type="button" variant="outline" onClick={() => close(false)}>{opts.cancelLabel ?? tr("Cancel", "ተወው")}</Button>
+            <Button type="submit" variant={opts.destructive ? "destructive" : "default"} disabled={invalid}>{opts.confirmLabel ?? tr("Save", "አስቀምጥ")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -71,13 +73,13 @@ export function DialogHost() {
     <AlertDialog open={req !== null} onOpenChange={(o) => { if (!o) close(false); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{opts.title ?? (req?.kind === "confirm" ? "Please confirm" : "Add details")}</AlertDialogTitle>
+          <AlertDialogTitle>{opts.title ?? (req?.kind === "confirm" ? tr("Please confirm", "እባክዎ ያረጋግጡ") : tr("Add details", "ዝርዝሮችን ያክሉ"))}</AlertDialogTitle>
           <AlertDialogDescription>{req?.message}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => close(false)}>{opts.cancelLabel ?? "Cancel"}</AlertDialogCancel>
+          <AlertDialogCancel onClick={() => close(false)}>{opts.cancelLabel ?? tr("Cancel", "ተወው")}</AlertDialogCancel>
           <AlertDialogAction disabled={invalid} onClick={() => close(true)} className={cn(opts.destructive && buttonVariants({ variant: "destructive" }))}>
-            {opts.confirmLabel ?? (req?.kind === "confirm" ? "Confirm" : "Save")}
+            {opts.confirmLabel ?? (req?.kind === "confirm" ? tr("Confirm", "አረጋግጥ") : tr("Save", "አስቀምጥ"))}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

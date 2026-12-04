@@ -1,21 +1,53 @@
-import { CircleCheckBig, CircleDashed, CircleHelp, CircleX } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import type { VerificationStatus } from "@/lib/listings";
 import { cn } from "@/lib/utils";
 
-const MAP: Record<VerificationStatus, { label: string; icon: typeof CircleCheckBig; cls: string }> = {
-  verified: { label: "Fayda ID verified", icon: CircleCheckBig, cls: "bg-accent text-accent-foreground" },
-  pending: { label: "Verification pending", icon: CircleDashed, cls: "bg-warning-soft text-foreground" },
-  not_verified: { label: "Not verified", icon: CircleHelp, cls: "bg-muted text-muted-foreground" },
-  failed: { label: "Verification failed", icon: CircleX, cls: "bg-destructive/10 text-destructive" },
-  revoked: { label: "Verification revoked", icon: CircleX, cls: "bg-destructive/15 text-destructive font-bold" },
+const MAP: Record<VerificationStatus, { en: string; am: string; code: string; cls: string }> = {
+  verified: {
+    en: "Fayda ID verified",
+    am: "ፋይዳ መታወቂያ ተረጋግጧል",
+    code: "ID",
+    cls: "border-accent/30 bg-accent-soft text-accent",
+  },
+  pending: {
+    en: "Verification pending",
+    am: "ማረጋገጫ በመጠባበቅ ላይ",
+    code: "WAIT",
+    cls: "border-warning/35 bg-warning-soft text-foreground",
+  },
+  not_verified: {
+    en: "Not verified",
+    am: "አልተረጋገጠም",
+    code: "UNV",
+    cls: "border-border bg-muted text-muted-foreground",
+  },
+  failed: {
+    en: "Verification failed",
+    am: "ማረጋገጫ አልተሳካም",
+    code: "ERR",
+    cls: "border-destructive/30 bg-destructive/10 text-destructive",
+  },
+  revoked: {
+    en: "Verification revoked",
+    am: "ማረጋገጫ ተሰርዟል",
+    code: "REV",
+    cls: "border-destructive/35 bg-destructive/15 text-destructive",
+  },
 };
 
 export function VerificationBadge({ status, className }: { status: VerificationStatus; className?: string }) {
+  const { lang } = useI18n();
   const m = MAP[status];
-  const Icon = m.icon;
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold", m.cls, className)}>
-      <Icon className="h-4 w-4" /> {m.label}
+    <span
+      className={cn(
+        "inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-semibold whitespace-nowrap",
+        m.cls,
+        className,
+      )}
+    >
+      <span className="font-mono text-[10px] tracking-wider uppercase opacity-80">{m.code}</span>
+      <span>{lang === "am" ? m.am : m.en}</span>
     </span>
   );
 }

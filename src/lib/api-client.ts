@@ -79,7 +79,11 @@ export function getApiBaseUrl(
 
   if (location) {
     if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
-      return localUrl.replace(/\/+$/, "");
+      const normalizedLocal = localUrl.replace(/\/+$/, "");
+      if (location.origin === normalizedLocal) {
+        return `${location.origin}/api/backend`;
+      }
+      return normalizedLocal;
     }
     return `${location.origin}/api/backend`;
   }

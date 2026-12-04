@@ -67,10 +67,16 @@ const UUID_RE =
 async function lookupFromSupabase(id: string): Promise<Raw | null> {
   if (!UUID_RE.test(id)) return null;
 
+  const projectId =
+    process.env["SUPABASE_PROJECT_ID"] ??
+    process.env["VITE_SUPABASE_PROJECT_ID"] ??
+    import.meta.env["VITE_SUPABASE_PROJECT_ID"];
+
   const url =
     process.env["SUPABASE_URL"] ??
     process.env["VITE_SUPABASE_URL"] ??
-    import.meta.env["VITE_SUPABASE_URL"];
+    import.meta.env["VITE_SUPABASE_URL"] ??
+    (projectId ? `https://${projectId}.supabase.co` : undefined);
 
   const key =
     process.env["SUPABASE_PUBLISHABLE_KEY"] ??

@@ -49,11 +49,12 @@ async function proxy({ request, params }: ProxyContext): Promise<Response> {
     const init: RequestInit = {
       method,
       headers,
-      redirect: "error",
+      redirect: "manual",
       signal: controller.signal,
     };
     if (body) init.body = body;
     const upstream = await fetch(`${upstreamBase}/${path}${incomingUrl.search}`, init);
+    if (upstream.status >= 300 && upstream.status < 400) return Response.json({ message: "The rental service is temporarily unavailable." }, { status: 502 });
     const responseHeaders = new Headers();
     const responseContentType = upstream.headers.get("content-type");
     const cacheControl = upstream.headers.get("cache-control");

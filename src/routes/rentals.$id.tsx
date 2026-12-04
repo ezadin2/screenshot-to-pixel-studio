@@ -1,9 +1,11 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bath, BedDouble, Calendar, Check, Flag, Fuel, Gauge, Heart, MapPin, Ruler, Settings2, ShieldCheck, ShieldAlert, Star, UserCog, Users, Wrench } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Bath, BedDouble, Calendar, Check, Flag, Fuel, Gauge, Heart, MapPin, Ruler, Settings2, ShieldCheck, ShieldAlert, Star, UserCog, Users, Wrench } from "lucide-react";
 import { toast } from "sonner";
+import { StarRow } from "@/components/dash/parts";
 import { PageShell } from "@/components/site/PageShell";
+import { IdentityVerifiedBadge } from "@/components/site/IdentityVerifiedBadge";
 import { VerificationBadge } from "@/components/site/VerificationBadge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -88,65 +90,155 @@ function Detail() {
   const aboutLabel = `About this ${l.kind === "property" ? "property" : l.kind}`;
   return (
     <PageShell>
-      <div className="container-page py-8">
-        <Link to="/rentals" className="text-sm text-muted-foreground hover:text-foreground">← Back to results</Link>
-        <div className="mt-4 grid gap-3 lg:grid-cols-[2fr_1fr]">
-          <img key={images[img]} src={images[img] ?? images[0]} onError={onImgError(img)} alt={l.title} className="aspect-[16/10] w-full rounded-xl object-cover" />
-          <div className="grid grid-cols-4 gap-3 lg:grid-cols-2">
+      <div className="container-page py-8 sm:py-10">
+        <Link
+          to="/rentals"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+          Back to results
+        </Link>
+
+        <div className="mt-5 grid min-w-0 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="overflow-hidden rounded-xl border border-border bg-muted">
+            <img
+              key={images[img]}
+              src={images[img] ?? images[0]}
+              referrerPolicy="no-referrer"
+              onError={onImgError(img)}
+              alt={l.title}
+              className="aspect-[16/10] w-full object-cover"
+            />
+          </div>
+          <div className="grid grid-cols-4 gap-3 lg:grid-cols-2 lg:content-start">
             {images.map((s, i) => (
-              <button key={i} onClick={() => setImg(i)} aria-label={`Photo ${i + 1}`} className={`overflow-hidden rounded-lg border-2 ${i === img ? "border-accent" : "border-transparent"}`}>
-                <img src={s} onError={onImgError(i)} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+              <button
+                key={i}
+                onClick={() => setImg(i)}
+                aria-label={`Photo ${i + 1}`}
+                className={`overflow-hidden rounded-lg border-2 transition-all duration-150 ${
+                  i === img ? "border-accent ring-2 ring-accent/20" : "border-border hover:border-foreground/30"
+                }`}
+              >
+                <img
+                  src={s}
+                  referrerPolicy="no-referrer"
+                  onError={onImgError(i)}
+                  alt=""
+                  loading="lazy"
+                  className="aspect-[4/3] w-full object-cover"
+                />
               </button>
             ))}
           </div>
         </div>
 
-        <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_22rem]">
+        <div className="mt-10 grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="min-w-0">
-            {l.premium && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold uppercase text-accent">Featured</span>}
-            <h1 className="mt-3 text-3xl font-bold">{l.title}</h1>
-            <p className="mt-2 flex items-center gap-1 text-muted-foreground"><MapPin className="h-4 w-4" />{l.neighborhood}, {l.city}</p>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
+              <span className="capitalize text-foreground/80">{l.kind}</span>
+              <span aria-hidden="true">·</span>
+              <span>{l.neighborhood}, {l.city}</span>
+              {l.premium && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold text-accent">Featured listing</span>
+                </>
+              )}
+            </div>
+            <h1 className="mt-2.5 text-3xl font-bold tracking-tight sm:text-4xl">{l.title}</h1>
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+              <MapPin className="h-4 w-4 text-accent" />
+              {l.neighborhood}, {l.city}
+            </p>
+
             {specs.length > 0 && (
-              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4 border-y border-border py-5">
                 {specs.map(({ icon: Icon, text }) => (
-                  <div key={text} className="rounded-lg border border-border bg-card p-3 text-sm"><Icon className="h-4 w-4 text-accent" /><p className="mt-2 font-medium">{text}</p></div>
+                  <div key={text} className="py-2">
+                    <Icon className="h-4 w-4 text-accent" />
+                    <p className="mt-2.5 font-display text-sm font-semibold text-foreground tabular-price">{text}</p>
+                  </div>
                 ))}
               </div>
             )}
+
             <h2 className="mt-10 text-xl font-bold">{aboutLabel}</h2>
-            <p className="mt-3 text-muted-foreground">{l.description}</p>
+            <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base">{l.description}</p>
+
             {l.amenities.length > 0 && (
               <>
                 <h2 className="mt-10 text-xl font-bold">Amenities</h2>
-                <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {l.amenities.map((a) => <li key={a} className="flex items-center gap-2 text-sm"><Check className="h-4 w-4 text-accent" />{a}</li>)}
+                <ul className="mt-4 grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 sm:grid-cols-3">
+                  {l.amenities.map((a) => (
+                    <li key={a} className="flex items-center gap-2 text-sm text-foreground">
+                      <Check className="h-4 w-4 shrink-0 text-accent" />
+                      <span>{a}</span>
+                    </li>
+                  ))}
                 </ul>
               </>
             )}
+
             <h2 className="mt-10 text-xl font-bold">Rental terms</h2>
-            <dl className="mt-3 divide-y divide-border rounded-xl border border-border bg-card text-sm">
-              {[[l.price_unit === "day" ? "Daily price" : "Monthly rent", formatETB(l.price)], ["Deposit", l.deposit ?? "Ask owner"], ...(l.kind === "property" ? [["Furnishing", l.furnishing ?? "—"]] : []), ["Minimum duration", `${l.min_term} ${unitLabel(l.price_unit)}${l.min_term > 1 ? "s" : ""}`], ["Listed", new Date(l.created_at).toLocaleDateString()]].map(([k, v]) => (
-                <div key={k} className="flex justify-between p-3"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium capitalize">{v}</dd></div>
+            <dl className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card text-sm">
+              {[
+                [l.price_unit === "day" ? "Daily price" : "Monthly rent", formatETB(l.price)],
+                ["Security deposit", l.deposit ?? "Ask owner"],
+                ...(l.kind === "property" ? [["Furnishing", l.furnishing ?? "—"]] : []),
+                ["Minimum duration", `${l.min_term} ${unitLabel(l.price_unit)}${l.min_term > 1 ? "s" : ""}`],
+                ["Listed", new Date(l.created_at).toLocaleDateString()],
+              ].map(([k, v]) => (
+                <div key={k} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3.5">
+                  <dt className="text-muted-foreground">{k}</dt>
+                  <dd className="text-right font-semibold capitalize text-foreground tabular-price">{v}</dd>
+                </div>
               ))}
             </dl>
+
             <Reviews id={l.id} />
           </div>
 
           <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
-            <div className="rounded-xl border border-border bg-card p-5 shadow-card">
-              <p className="font-display text-2xl font-bold">{formatETB(l.price)}<span className="text-sm font-medium text-muted-foreground"> /{unitLabel(l.price_unit)}</span></p>
-              <div className="mt-4 flex items-center gap-3 border-t border-border pt-4">
-                <div className="grid h-10 w-10 place-items-center rounded-full bg-primary font-bold text-primary-foreground">{l.owner_name.slice(0, 1)}</div>
-                <div><p className="font-semibold">{l.owner_name}</p><p className="text-xs text-muted-foreground">{"Owner"}</p></div>
+            <div className="rounded-xl border border-border bg-card p-6 shadow-card">
+              <p className="font-display text-2xl font-bold text-foreground tabular-price">
+                {formatETB(l.price)}
+                <span className="text-sm font-normal text-muted-foreground"> / {unitLabel(l.price_unit)}</span>
+              </p>
+
+              <div className="mt-5 flex items-center gap-3 border-t border-border pt-5">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary font-display text-sm font-bold text-primary-foreground">
+                  {l.owner_name.slice(0, 1)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate font-semibold text-foreground">{l.owner_name}</p>
+                    <IdentityVerifiedBadge verified={l.owner_verified} size="sm" />
+                  </div>
+                  <p className="text-xs text-muted-foreground">Listing owner</p>
+                </div>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <VerificationBadge status={(l.owner_verified ? "verified" : "not_verified")} />
-                {(l.status === "approved") && <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold"><ShieldCheck className="h-3.5 w-3.5" />Listing reviewed</span>}
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <VerificationBadge status={l.owner_verified ? "verified" : "not_verified"} />
+                {l.status === "approved" && (
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                    <ShieldCheck className="h-3.5 w-3.5 text-accent" />
+                    Listing reviewed
+                  </span>
+                )}
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">ID verification confirms identity, not property ownership. Contact details are shared only after you send a request.</p>
-              <div className="mt-4 grid gap-2">
+
+              <p className="mt-3.5 text-xs leading-relaxed text-muted-foreground">
+                ID verification confirms identity, not property ownership. Contact details are shared only after you send a request.
+              </p>
+
+              <div className="mt-5 grid gap-2.5">
                 <RequestDialog l={l} />
-                <Button variant="outline" onClick={() => void fav.toggle(l.id)}><Heart className={fav.has(l.id) ? "fill-accent text-accent" : ""} />{fav.has(l.id) ? "Saved" : "Save"}</Button>
+                <Button variant="outline" onClick={() => void fav.toggle(l.id)}>
+                  <Heart className={fav.has(l.id) ? "fill-accent text-accent" : ""} />
+                  {fav.has(l.id) ? "Saved to favorites" : "Save listing"}
+                </Button>
               </div>
             </div>
             <ReportDialog l={l} />
@@ -336,7 +428,7 @@ function RequestDialog({ l }: { l: L }) {
               <input name="phone" required placeholder="09XX XXX XXX" className={field} />
             </label>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
               <label className="block text-sm font-medium">
                 Start date
                 <input
@@ -380,14 +472,11 @@ function RequestDialog({ l }: { l: L }) {
               </div>
             )}
             {hasConflict && (
-              <div className="rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive">
-                ⚠️ The selected dates overlap with an existing reservation. Please choose different dates.
+              <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                <span>The selected dates overlap with an existing reservation. Please choose different dates.</span>
               </div>
             )}
-
-            <div className="rounded-md border border-primary/20 bg-primary/5 p-2.5 text-xs text-muted-foreground leading-relaxed">
-              <span className="font-semibold text-foreground">Admin Protected Flow:</span> Your request is reviewed by FaydaRent administration before being forwarded to the owner. Contact info is kept confidential until payment is verified.
-            </div>
 
             <label className="block text-sm font-medium">
               Message to owner (optional)
@@ -486,8 +575,11 @@ function Reviews({ id }: { id: string }) {
         <ul className="mt-3 divide-y divide-border rounded-xl border border-border bg-card">
           {visible.map((r) => (
             <li key={r.id} className="p-4">
-              <p className="text-sm"><span className="text-accent">{"★".repeat(r.rating)}</span><span className="text-border">{"★".repeat(5 - r.rating)}</span> <span className="font-medium">{r.reviewer_name}</span></p>
-              {r.comment && <p className="mt-1 text-sm text-muted-foreground">{r.comment}</p>}
+              <div className="flex items-center gap-2 text-sm">
+                <StarRow rating={r.rating} />
+                <span className="font-medium text-foreground">{r.reviewer_name}</span>
+              </div>
+              {r.comment && <p className="mt-1.5 text-sm text-muted-foreground">{r.comment}</p>}
             </li>
           ))}
         </ul>

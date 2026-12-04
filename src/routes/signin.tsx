@@ -21,11 +21,12 @@ export const Route = createFileRoute("/signin")({
   component: Page,
 });
 
-const f = "mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-sm";
+const f =
+  "mt-1.5 h-11 w-full rounded-lg border border-input bg-background px-3.5 text-sm text-foreground transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring/30";
 const DEMOS = [
-  { label: "Admin", email: "admin@renta.demo", pw: "Admin123!" },
-  { label: "Owner", email: "owner@renta.demo", pw: "Owner123!" },
-  { label: "Renter", email: "renter@renta.demo", pw: "Renter123!" },
+  { label: "Admin", desc: "Moderate listings & verifications", email: "admin@renta.demo", pw: "Admin123!" },
+  { label: "Owner", desc: "Publish rentals & manage bookings", email: "owner@renta.demo", pw: "Owner123!" },
+  { label: "Renter", desc: "Book rentals & sign agreements", email: "renter@renta.demo", pw: "Renter123!" },
 ];
 
 function Page() {
@@ -65,46 +66,79 @@ function Page() {
 
   return (
     <PageShell>
-      <div className="container-page grid max-w-5xl gap-8 py-14 lg:grid-cols-[1fr_22rem]">
-        <div className="rounded-xl border border-border bg-card p-8 shadow-card">
-          <h1 className="text-2xl font-bold">{signup ? "Create your account" : "Welcome back"}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Browsing is always free — an account lets you book, list and manage rentals.</p>
-          <form className="mt-6 space-y-4" onSubmit={submit}>
+      <div className="container-page grid max-w-5xl min-w-0 gap-8 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="rounded-xl border border-border bg-card p-5 shadow-card sm:p-9">
+          <p className="text-xs font-semibold text-accent">FaydaRent account</p>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
+            {signup ? "Create your account" : "Welcome back"}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Browsing is always free — an account lets you book, list, and manage rentals.
+          </p>
+          <form className="mt-7 space-y-4" onSubmit={submit}>
             {signup && (
               <>
-                <label className="block text-sm font-medium">Full name<input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className={f} /></label>
+                <label className="block text-sm font-medium">
+                  Full name
+                  <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className={f} />
+                </label>
                 <fieldset>
                   <legend className="text-sm font-medium">I want to</legend>
-                  <div className="mt-1 grid grid-cols-2 gap-2">
+                  <div className="mt-1.5 grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2">
                     {(["renter", "owner"] as const).map((r) => (
-                      <button key={r} type="button" onClick={() => setRole(r)} aria-pressed={role === r}
-                        className={`rounded-md border p-3 text-left text-sm ${role === r ? "border-accent bg-accent-soft" : "border-input"}`}>
-                        <p className="font-semibold">{r === "renter" ? "Rent things" : "List my items"}</p>
-                        <p className="text-xs text-muted-foreground">{r === "renter" ? "Book homes, vehicles, equipment" : "Earn from property, vehicles, equipment"}</p>
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setRole(r)}
+                        aria-pressed={role === r}
+                        className={`rounded-lg border p-3.5 text-left text-sm transition-colors ${
+                          role === r ? "border-accent bg-accent-soft" : "border-input hover:bg-muted/50"
+                        }`}
+                      >
+                        <p className="font-semibold text-foreground">{r === "renter" ? "Rent items" : "List my items"}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {r === "renter" ? "Book homes, vehicles, equipment" : "Earn from property or fleet"}
+                        </p>
                       </button>
                     ))}
                   </div>
                 </fieldset>
               </>
             )}
-            <label className="block text-sm font-medium">Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={f} /></label>
-            <label className="block text-sm font-medium">Password<input type="password" required value={pw} onChange={(e) => setPw(e.target.value)} className={f} /></label>
-            <Button type="submit" variant="accent" className="w-full" disabled={busy}>{busy ? "Please wait…" : signup ? "Create account" : "Sign in"}</Button>
+            <label className="block text-sm font-medium">
+              Email
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={f} />
+            </label>
+            <label className="block text-sm font-medium">
+              Password
+              <input type="password" required value={pw} onChange={(e) => setPw(e.target.value)} className={f} />
+            </label>
+            <Button type="submit" variant="accent" size="lg" className="mt-2 w-full" disabled={busy}>
+              {busy ? "Please wait…" : signup ? "Create account" : "Sign in"}
+            </Button>
           </form>
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {signup ? "Already have an account? " : "New here? "}
-            <Link to="/signin" search={signup ? {} : { mode: "signup" }} className="font-semibold text-accent">{signup ? "Sign in" : "Create an account"}</Link>
+            <Link to="/signin" search={signup ? {} : { mode: "signup" }} className="font-semibold text-accent underline-offset-4 hover:underline">
+              {signup ? "Sign in" : "Create an account"}
+            </Link>
           </p>
         </div>
-        <aside className="rounded-xl border border-border bg-card p-6 shadow-card">
-          <p className="font-semibold">Demo accounts</p>
-          <p className="mt-1 text-xs text-muted-foreground">One click to sign in as each role.</p>
-          <div className="mt-4 space-y-3">
+
+        <aside className="self-start rounded-xl border border-border bg-card p-6 shadow-card">
+          <h2 className="font-display text-base font-semibold text-foreground">Demo accounts</h2>
+          <p className="mt-1 text-xs text-muted-foreground">One click to sign in and explore each workspace.</p>
+          <div className="mt-4 space-y-2.5">
             {DEMOS.map((d) => (
-              <button key={d.email} disabled={busy} onClick={() => void signIn(d.email, d.pw)}
-                className="flex w-full items-center gap-3 rounded-lg border border-border p-3 text-left transition hover:border-accent hover:bg-accent-soft">
-                
-                <span className="text-sm"><span className="block font-semibold">{d.label}</span><span className="text-xs text-muted-foreground">{d.email} · {d.pw}</span></span>
+              <button
+                key={d.email}
+                disabled={busy}
+                onClick={() => void signIn(d.email, d.pw)}
+                className="flex w-full flex-col rounded-lg border border-border bg-background p-3.5 text-left transition-all duration-150 hover:border-accent/50 hover:bg-accent-soft/60 disabled:opacity-50"
+              >
+                <span className="font-display text-sm font-semibold text-foreground">{d.label}</span>
+                <span className="mt-0.5 text-xs text-muted-foreground">{d.desc}</span>
+                <span className="mt-1.5 font-mono text-[11px] text-muted-foreground">{d.email} · {d.pw}</span>
               </button>
             ))}
           </div>

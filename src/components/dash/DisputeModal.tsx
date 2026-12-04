@@ -1,8 +1,9 @@
-import React, { useState } from "react";
-import { AlertTriangle, X, ShieldAlert } from "lucide-react";
+import React, { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
+import { useI18n } from "@/lib/i18n";
+import { validateDispute } from "@/lib/listing-validation";
 import { toast } from "sonner";
-import { btn, btnDanger } from "./parts";
+import { btn, btnDanger, input } from "./parts";
 
 export interface DisputeModalProps {
   bookingId: string;
@@ -11,14 +12,26 @@ export interface DisputeModalProps {
 }
 
 export function DisputeModal({ bookingId, onClose, onSuccess }: DisputeModalProps) {
+  const { lang, tr } = useI18n();
   const [reason, setReason] = useState("");
   const [details, setDetails] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const clearErr = (field: string) =>
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reason.trim() || !details.trim()) {
-      toast.error("Please fill in both the dispute reason and detailed explanation.");
+    const check = validateDispute({ reason, details }, lang);
+    setFieldErrors(check.errors);
+    if (!check.valid) {
+      toast.error(check.firstMessage || tr("Please fill in both the dispute reason and detailed explanation.", "እባክዎ የቅሬታውን ምክንያት እና ዝርዝር ማብራሪያ ያስገቡ።"));
       return;
     }
 
@@ -28,90 +41,123 @@ export function DisputeModal({ bookingId, onClose, onSuccess }: DisputeModalProp
         reason: reason.trim(),
         details: details.trim(),
       });
-      toast.warning("Rental dispute filed", {
-        description: "Platform administrators have been alerted. Escrow payouts are frozen pending investigation.",
+      toast.warning(tr("Rental dispute filed", "የኪራይ ቅሬታ ተመዝግቧል"), {
+        description: tr(
+          "Platform administrators have been alerted. Escrow payouts are frozen pending investigation.",
+          "የመድረኩ አስተዳዳሪዎች እንዲያውቁ ተደርጓል። ምርመራ እስኪጠናቀቅ ድረስ የኤስክሮ ክፍያዎች ታግደዋል።",
+        ),
       });
       onSuccess();
       onClose();
     } catch (err: any) {
-      toast.error(err?.message || "Failed to submit dispute");
+      toast.error(err?.message || tr("Failed to submit dispute", "ቅሬታውን መላክ አልተቻለም"));
     } finally {
       setSubmitting(false);
     }
   };
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !submitting) onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose, submitting]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-2xl border border-destructive/30 bg-card p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
-              <AlertTriangle className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="font-bold text-base text-destructive">Open Rental Dispute</h3>
-              <p className="text-xs text-muted-foreground">Admin Escalation & Escrow Protection</p>
-            </div>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 backdrop-blur-xs sm:items-center sm:p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !submitting) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={tr("Open Rental Dispute", "የኪራይ ቅሬታ ክፈት")}
+    >
+      <div className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-destructive/30 bg-card shadow-lift">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] font-semibold tracking-wider text-destructive uppercase">
+              {tr("Escrow escalation", "የኤስክሮ ማቅረቢያ")}
+            </p>
+            <h3 className="mt-0.5 truncate font-display text-base font-bold text-foreground">
+              {tr("Open Rental Dispute", "የኪራይ ቅሬታ ክፈት")}
+            </h3>
+            <p className="truncate text-xs text-muted-foreground">
+              {tr("Admin review & deposit protection", "የአስተዳደር ግምገማ እና የዋስትና ተቀማጭ ጥበቃ")}
+            </p>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted">
-            <X className="h-4 w-4" />
+          <button type="button" onClick={onClose} aria-label={tr("Close modal", "መስኮቱን ዝጋ")} className={btn}>
+            {tr("Close", "ዝጋ")}
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4 text-xs">
+        <form noValidate onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs sm:px-6">
           <div>
-            <label className="block text-xs font-semibold mb-1">
-              Dispute Category / Reason <span className="text-destructive">*</span>
+            <label className="mb-1.5 block text-xs font-semibold text-foreground">
+              {tr("Dispute Category / Reason", "የቅሬታ ምድብ / ምክንያት")} <span className="text-destructive">*</span>
             </label>
             <select
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              className="w-full rounded-lg border border-border bg-background p-2.5 text-xs"
+              onChange={(e) => {
+                setReason(e.target.value);
+                clearErr("reason");
+              }}
+              className={input + " text-xs" + (fieldErrors["reason"] ? " border-destructive" : "")}
               required
             >
-              <option value="">Select a reason…</option>
-              <option value="Asset Condition Discrepancy">Asset condition not as advertised</option>
-              <option value="Mechanical / Operational Failure">Mechanical breakdown / unusable</option>
-              <option value="Unauthorized Damage Claim">Disputed damage claim by owner</option>
-              <option value="Early Return / Cancellation Issue">Return or cancellation conflict</option>
-              <option value="Security Deposit Withholding">Unjustified deposit retention</option>
-              <option value="Other Contract Breach">Other terms breach</option>
+              <option value="">{tr("Select a reason...", "ምክንያት ይምረጡ...")}</option>
+              <option value="Asset Condition Discrepancy">{tr("Asset condition not as advertised", "የዕቃው ሁኔታ ከተገለጸው የተለየ ነው")}</option>
+              <option value="Mechanical / Operational Failure">{tr("Mechanical breakdown / unusable", "የቴክኒክ ብልሽት / መጠቀም አይቻልም")}</option>
+              <option value="Unauthorized Damage Claim">{tr("Disputed damage claim by owner", "በባለቤቱ የቀረበ አከራካሪ የጉዳት ጥያቄ")}</option>
+              <option value="Early Return / Cancellation Issue">{tr("Return or cancellation conflict", "የመመለስ ወይም የስረዛ አለመግባባት")}</option>
+              <option value="Security Deposit Withholding">{tr("Unjustified deposit retention", "ያለ በቂ ምክንያት የዋስትና ተቀማጭ መያዝ")}</option>
+              <option value="Other Contract Breach">{tr("Other terms breach", "ሌላ የውል ጥሰት")}</option>
             </select>
+            {fieldErrors["reason"] && <p className="mt-1 text-xs text-destructive">{fieldErrors["reason"]}</p>}
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1">
-              Detailed Description <span className="text-destructive">*</span>
+            <label className="mb-1.5 block text-xs font-semibold text-foreground">
+              {tr("Detailed Description", "ዝርዝር መግለጫ")} <span className="text-destructive">*</span>
             </label>
             <textarea
               rows={4}
               value={details}
-              onChange={(e) => setDetails(e.target.value)}
-              placeholder="Provide a clear, factual explanation of the incident or discrepancy…"
-              className="w-full rounded-lg border border-border bg-background p-2.5 text-xs focus:border-destructive focus:outline-hidden"
+              onChange={(e) => {
+                setDetails(e.target.value);
+                clearErr("details");
+              }}
+              placeholder={tr(
+                "Provide a clear, factual explanation of the incident or discrepancy...",
+                "ስለተፈጠረው ሁኔታ ወይም ልዩነት ግልጽ እና ተጨባጭ ማብራሪያ ያስገቡ...",
+              )}
+              className={input + " h-auto py-2.5 text-xs focus:border-destructive" + (fieldErrors["details"] ? " border-destructive" : "")}
               required
             />
+            {fieldErrors["details"] && <p className="mt-1 text-xs text-destructive">{fieldErrors["details"]}</p>}
           </div>
 
-          <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-[11px] text-muted-foreground space-y-1">
-            <span className="font-semibold text-foreground flex items-center gap-1">
-              <ShieldAlert className="h-3.5 w-3.5 text-amber-500" /> What happens next?
-            </span>
-            <p>
-              1. Owner payout and security deposit release are immediately placed on hold.
-              <br />
-              2. Temporary in-app chat remains open for dispute communication.
-              <br />
-              3. Platform administration reviews both parties' handover photos and contract terms.
-            </p>
+          <div className="space-y-1.5 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-xs text-muted-foreground">
+            <p className="font-semibold text-foreground">{tr("What happens next", "ቀጥሎ ምን ይሆናል")}</p>
+            <ol className="list-inside list-decimal space-y-1">
+              <li>{tr("Owner payout and security deposit release are immediately placed on hold.", "የባለቤቱ ክፍያ እና የዋስትና ተቀማጭ ተመላሽ ወዲያውኑ ይታገዳሉ።")}</li>
+              <li>{tr("Handover chat remains open for documented communication.", "ለተመዘገበ ግንኙነት የርክክብ ውይይቱ ክፍት ሆኖ ይቆያል።")}</li>
+              <li>{tr("FaydaRent administrators review check-in/check-out photos and contract terms.", "የፋይዳሬንት አስተዳዳሪዎች የመግቢያ እና የመውጫ ፎቶዎችን እና የውል ቃሎችን ይገመግማሉ።")}</li>
+            </ol>
           </div>
 
-          <div className="mt-6 flex justify-end gap-2 border-t border-border pt-4">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
             <button type="button" onClick={onClose} disabled={submitting} className={btn}>
-              Cancel
+              {tr("Cancel", "ሰርዝ")}
             </button>
             <button type="submit" disabled={submitting} className={btnDanger}>
-              {submitting ? "Filing Dispute…" : "Submit Formal Dispute"}
+              {submitting ? tr("Filing dispute...", "ቅሬታው በመላክ ላይ...") : tr("Submit Formal Dispute", "መደበኛ ቅሬታ አቅርብ")}
             </button>
           </div>
         </form>

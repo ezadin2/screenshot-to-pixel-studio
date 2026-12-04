@@ -33,5 +33,6 @@ use the editor.
 - Failed post-check-in agreement saves remain recoverable from the owner's rental request, and the renter agreement list refreshes while open so both accounts read the same saved record.
 
 ## Project rules
-- This project runs a copy of ezadin2/starter-app-clone (the primary FaydaRent app); presentation from ezadin2/screenshot-perfect is adapted selectively, never its mock client. Why: one real app with real data boundaries.
+- This project runs a copy of ezadin2/starter-app-clone (the primary FaydaRent app); presentation from ezadin2/screenshot-perfect is adapted selectively, never its mock client; src/integrations/supabase, src/start.ts (attachSupabaseAuth) and the backend proxy stay from the primary. Why: one real app with real data boundaries.
+- All user-facing copy goes through useI18n() from src/lib/i18n.tsx with English and Amharic. Why: the user wants both languages.
 - Colors and fonts live only as tokens in src/styles.css. Why: one central design system.

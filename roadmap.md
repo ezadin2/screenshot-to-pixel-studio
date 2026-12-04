@@ -4,7 +4,7 @@
 - [x] Resolve final destination — user chose downloadable changes to apply to starter-app-clone.
 - [x] Bring starter-app-clone into this project as the running baseline (61 existing tests pass).
 - [x] Central design tokens: emerald, ivory, champagne gold, charcoal; Inter + Fraunces.
-- [ ] Replace ~50 hardcoded color utilities with semantic tokens.
+- [x] Bring in screenshot-perfect presentation: English/Amharic switch, responsive owner/renter dashboards, profile settings, timelines, badges, marketplace layouts (real data client kept, no mock).
 - [ ] Package inspected changed source files with an application guide for the primary repository.
 - [ ] Integrate design system and shared workspace presentation in the resolved primary destination.
 - [ ] Integrate owner and renter presentation while retaining real workflows.

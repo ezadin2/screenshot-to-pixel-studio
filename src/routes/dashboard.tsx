@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/dashboard")({
 /** Sends each signed-in user to the dashboard built for their role. */
 function Page() {
   const { loading, session, role } = useAuth();
+  const { tr } = useI18n();
   const navigate = useNavigate();
   useEffect(() => {
     if (loading) return;
@@ -28,5 +30,5 @@ function Page() {
     else if (role === "owner") void navigate({ to: "/owner", replace: true });
     else if (role) void navigate({ to: "/renter", replace: true });
   }, [loading, session, role, navigate]);
-  return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Opening your dashboard…</div>;
+  return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">{tr("Opening your dashboard…", "ዳሽቦርድዎን በመክፈት ላይ…")}</div>;
 }

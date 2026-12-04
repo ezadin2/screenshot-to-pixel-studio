@@ -10,12 +10,14 @@ import {
 import { DashShell, useRoleGate, type NavGroup } from "@/components/dash/DashShell";
 import {
   BarsChart, DonutChart, Empty, NotificationsPanel, Panel, StatCard, StatGrid, Status, Table, TrendChart,
-  ago, btn, btnAccent, btnDanger, fmtDate, input, seriesByMonth, td, useAction,
+  btn, btnAccent, btnDanger, fmtDate, input, seriesByMonth, td, useAction,
 } from "@/components/dash/parts";
+import { IdentityVerifiedBadge } from "@/components/site/IdentityVerifiedBadge";
 import { VerificationBadge } from "@/components/site/VerificationBadge";
 import { supabase } from "@/integrations/supabase/client";
 import { categoryLabel, formatETB, type VerificationStatus } from "@/lib/listings";
 import { api } from "@/lib/api-client";
+import { useI18n } from "@/lib/i18n";
 import { BookingChatModal } from "@/components/dash/BookingChatModal";
 import { ListingReviewModal } from "@/components/dash/ListingReviewModal";
 import { HandoverEvidenceModal } from "@/components/dash/HandoverEvidenceModal";
@@ -83,10 +85,11 @@ type D = ReturnType<typeof useAdminData>;
 
 function AdminPage() {
   const gate = useRoleGate("admin");
+  const { tr } = useI18n();
   const { tab = "overview" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const d = useAdminData();
-  if (!gate.ready) return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Loading admin console…</div>;
+  if (!gate.ready) return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">{tr("Loading admin console…", "የአስተዳደር ፓነል በመጫን ላይ…")}</div>;
 
   const pendingNewListings = d.listings.filter((l) => l.status === "pending").length;
   const pendingChangeRequests = d.changeRequests.length;
@@ -101,47 +104,48 @@ function AdminPage() {
   const openReports = d.reports.filter((r) => r.status === "open" || r.status === "reviewing").length;
   const pendingVerif = d.profiles.filter((p) => p.verification_status === "pending").length;
   const groups: NavGroup[] = [
-    { title: "Main", items: [
-      { id: "overview", label: "Overview", icon: LayoutDashboard },
-      { id: "notifications", label: "Notifications", icon: Bell },
+    { title: tr("Main", "ዋና"), items: [
+      { id: "overview", label: tr("Overview", "አጠቃላይ እይታ"), icon: LayoutDashboard },
+      { id: "notifications", label: tr("Notifications", "ማሳወቂያዎች"), icon: Bell },
     ] },
-    { title: "Marketplace", items: [
-      { id: "listings", label: "Listing moderation", icon: ListChecks, badge: pendingListings },
-      { id: "bookings", label: "Rental governance", icon: CalendarCheck, badge: pendingBookings },
-      { id: "categories", label: "Categories", icon: FolderTree },
-      { id: "reviews", label: "Reviews", icon: Star },
+    { title: tr("Marketplace", "ገበያ"), items: [
+      { id: "listings", label: tr("Listing moderation", "የዝርዝር ቁጥጥር"), icon: ListChecks, badge: pendingListings },
+      { id: "bookings", label: tr("Rental governance", "የኪራይ አስተዳደር"), icon: CalendarCheck, badge: pendingBookings },
+      { id: "categories", label: tr("Categories", "ምድቦች"), icon: FolderTree },
+      { id: "reviews", label: tr("Reviews", "ግምገማዎች"), icon: Star },
     ] },
-    { title: "People & money", items: [
-      { id: "users", label: "Users & verification", icon: Users, badge: pendingVerif },
-      { id: "payments", label: "Payments & commission", icon: Banknote },
-      { id: "subscriptions", label: "Subscriptions & featured", icon: Crown },
-      { id: "reports", label: "Reports & disputes", icon: AlertTriangle, badge: openReports },
+    { title: tr("People & money", "ተጠቃሚዎች እና ክፍያ"), items: [
+      { id: "users", label: tr("Users & verification", "ተጠቃሚዎች እና ማረጋገጫ"), icon: Users, badge: pendingVerif },
+      { id: "payments", label: tr("Payments & commission", "ክፍያዎች እና ኮሚሽን"), icon: Banknote },
+      { id: "subscriptions", label: tr("Subscriptions & featured", "ምዝገባዎች እና ተለይተው የቀረቡ"), icon: Crown },
+      { id: "reports", label: tr("Reports & disputes", "ሪፖርቶች እና ክርክሮች"), icon: AlertTriangle, badge: openReports },
     ] },
-    { title: "System", items: [
-      { id: "settings", label: "Platform settings", icon: Settings },
-      { id: "audit", label: "Audit log", icon: ScrollText },
+    { title: tr("System", "ስርዓት"), items: [
+      { id: "settings", label: tr("Platform settings", "የመድረክ ቅንብሮች"), icon: Settings },
+      { id: "audit", label: tr("Audit log", "የኦዲት መዝገብ"), icon: ScrollText },
     ] },
   ];
+  const firstName = gate.name.split(" ")[0] || tr("Admin", "አስተዳዳሪ");
   const titles: Record<Tab, [string, string]> = {
-    overview: [`Welcome back, ${gate.name.split(" ")[0] || "Admin"}`, "Here's what's happening across FaydaRent today."],
-    users: ["Users & verification", "Manage roles, account status and identity verification."],
-    listings: ["Listing moderation", "Review new and edited listings before they go live."],
-    bookings: ["Bookings", "Every rental and viewing request on the platform."],
-    payments: ["Payments & commission", "Recorded payments and platform commission earned."],
-    reports: ["Reports & disputes", "Handle listing reports, rental disputes and support requests."],
-    reviews: ["Reviews", "Moderate renter reviews."],
-    categories: ["Categories", "Control which rental categories appear on the site."],
-    subscriptions: ["Subscriptions & featured", "Activate business plans and featured placements after payment."],
-    settings: ["Platform settings", "Commission, premium fees and support contact."],
-    audit: ["Audit log", "Every admin action, recorded."],
-    notifications: ["Notifications", "Alerts sent to your account."],
+    overview: [tr(`Welcome back, ${firstName}`, `እንኳን ደህና መጡ፣ ${firstName}`), tr("Here's what's happening across FaydaRent today.", "ዛሬ በFaydaRent ላይ እየተከናወነ ያለው እነሆ።")],
+    users: [tr("Users & verification", "ተጠቃሚዎች እና ማረጋገጫ"), tr("Manage roles, account status and identity verification.", "ሚናዎችን፣ የመለያ ሁኔታን እና የማንነት ማረጋገጫን ያስተዳድሩ።")],
+    listings: [tr("Listing moderation", "የዝርዝር ቁጥጥር"), tr("Review new and edited listings before they go live.", "አዲስ እና የተሻሻሉ ዝርዝሮችን ከመታተማቸው በፊት ይገምግሙ።")],
+    bookings: [tr("Bookings", "ቦታ ማስያዞች"), tr("Every rental and viewing request on the platform.", "በመድረኩ ላይ ያለ እያንዳንዱ የኪራይ እና የጉብኝት ጥያቄ።")],
+    payments: [tr("Payments & commission", "ክፍያዎች እና ኮሚሽን"), tr("Recorded payments and platform commission earned.", "የተመዘገቡ ክፍያዎች እና የተገኘ የመድረክ ኮሚሽን።")],
+    reports: [tr("Reports & disputes", "ሪፖርቶች እና ክርክሮች"), tr("Handle listing reports, rental disputes and support requests.", "የዝርዝር ሪፖርቶችን፣ የኪራይ ክርክሮችን እና የድጋፍ ጥያቄዎችን ይያዙ።")],
+    reviews: [tr("Reviews", "ግምገማዎች"), tr("Moderate renter reviews.", "የተከራይ ግምገማዎችን ይቆጣጠሩ።")],
+    categories: [tr("Categories", "ምድቦች"), tr("Control which rental categories appear on the site.", "በጣቢያው ላይ የትኞቹ የኪራይ ምድቦች እንደሚታዩ ይቆጣጠሩ።")],
+    subscriptions: [tr("Subscriptions & featured", "ምዝገባዎች እና ተለይተው የቀረቡ"), tr("Activate business plans and featured placements after payment.", "ክፍያ ከተፈጸመ በኋላ የንግድ ዕቅዶችን እና ተለይተው የቀረቡ ማስታወቂያዎችን ያንቁ።")],
+    settings: [tr("Platform settings", "የመድረክ ቅንብሮች"), tr("Commission, premium fees and support contact.", "ኮሚሽን፣ የፕሪሚየም ክፍያዎች እና የድጋፍ አድራሻ።")],
+    audit: [tr("Audit log", "የኦዲት መዝገብ"), tr("Every admin action, recorded.", "እያንዳንዱ የአስተዳዳሪ እርምጃ ተመዝግቧል።")],
+    notifications: [tr("Notifications", "ማሳወቂያዎች"), tr("Alerts sent to your account.", "ወደ መለያዎ የተላኩ ማንቂያዎች።")],
   };
   return (
     <DashShell role="admin" groups={groups} active={tab} onSelect={(t) => void navigate({ search: { tab: t as Tab } })}
       title={titles[tab][0]} subtitle={titles[tab][1]}
       actions={tab === "overview" && <>
-        <button className={btn} onClick={() => void navigate({ search: { tab: "reports" } })}>Open reports ({openReports})</button>
-        <button className={btnAccent} onClick={() => void navigate({ search: { tab: "listings" } })}>Review listings ({pendingListings})</button>
+        <button className={btn} onClick={() => void navigate({ search: { tab: "reports" } })}>{tr("Open reports", "ክፍት ሪፖርቶች")} ({openReports})</button>
+        <button className={btnAccent} onClick={() => void navigate({ search: { tab: "listings" } })}>{tr("Review listings", "ዝርዝሮችን ይገምግሙ")} ({pendingListings})</button>
       </>}>
       {tab === "overview" && <Overview d={d} go={(t) => void navigate({ search: { tab: t } })} />}
       {tab === "users" && <UsersTab d={d} me={gate.userId!} />}
@@ -160,6 +164,7 @@ function AdminPage() {
 }
 
 function Overview({ d, go }: { d: D; go: (t: Tab) => void }) {
+  const { tr, kindLabel, agoLoc } = useI18n();
   const live = d.listings.filter((l) => l.status === "approved").length;
   const gmv = d.payments.reduce((s, p) => s + Number(p.amount), 0);
   const commission = d.payments.reduce((s, p) => s + Number(p.commission_amount), 0);
@@ -167,72 +172,74 @@ function Overview({ d, go }: { d: D; go: (t: Tab) => void }) {
   const renters = d.roles.filter((r) => r.role === "renter").length;
   const activeBookings = d.bookings.filter((b) => b.status === "approved").length;
   const byKind = [
-    { name: "Properties", value: d.listings.filter((l) => l.kind === "property").length },
-    { name: "Vehicles", value: d.listings.filter((l) => l.kind === "vehicle").length },
-    { name: "Equipment", value: d.listings.filter((l) => l.kind === "equipment").length },
+    { name: kindLabel("property"), value: d.listings.filter((l) => l.kind === "property").length },
+    { name: kindLabel("vehicle"), value: d.listings.filter((l) => l.kind === "vehicle").length },
+    { name: kindLabel("equipment"), value: d.listings.filter((l) => l.kind === "equipment").length },
   ];
   const pending = d.listings.filter((l) => l.status === "pending").slice(0, 5);
   return (
     <>
       <StatGrid>
-        <StatCard icon={Users} label="Total users" value={d.profiles.length} hint={`${owners} owners · ${renters} renters`} />
-        <StatCard icon={Building2} label="Live listings" value={live} hint={`${d.listings.length - live} not live`} tone="primary" />
-        <StatCard icon={CalendarCheck} label="Active rentals" value={activeBookings} hint={`${d.bookings.filter((b) => b.status === "pending").length} pending requests`} tone="warning" />
-        <StatCard icon={Percent} label="Commission earned" value={formatETB(commission)} hint={`on ${formatETB(gmv)} recorded`} />
+        <StatCard icon={Users} label={tr("Total users", "ጠቅላላ ተጠቃሚዎች")} value={d.profiles.length} hint={`${owners} ${tr("owners", "ባለቤቶች")} · ${renters} ${tr("renters", "ተከራዮች")}`} />
+        <StatCard icon={Building2} label={tr("Live listings", "ቀጥታ ዝርዝሮች")} value={live} hint={`${d.listings.length - live} ${tr("not live", "ቀጥታ ያልሆኑ")}`} tone="primary" />
+        <StatCard icon={CalendarCheck} label={tr("Active rentals", "ንቁ ኪራዮች")} value={activeBookings} hint={`${d.bookings.filter((b) => b.status === "pending").length} ${tr("pending requests", "በመጠባበቅ ላይ ያሉ ጥያቄዎች")}`} tone="warning" />
+        <StatCard icon={Percent} label={tr("Commission earned", "የተገኘ ኮሚሽን")} value={formatETB(commission)} hint={tr(`on ${formatETB(gmv)} recorded`, `ከተመዘገበ ${formatETB(gmv)}`)} />
       </StatGrid>
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <Panel title="New listings — last 6 months"><TrendChart data={seriesByMonth(d.listings, (l) => l.created_at)} /></Panel>
-        <Panel title="Listings by type"><DonutChart data={byKind} /></Panel>
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] [&>*]:min-w-0">
+        <Panel title={tr("New listings — last 6 months", "አዲስ ዝርዝሮች — ያለፉት 6 ወራት")}><TrendChart data={seriesByMonth(d.listings, (l) => l.created_at)} /></Panel>
+        <Panel title={tr("Listings by type", "ዝርዝሮች በዓይነት")}><DonutChart data={byKind} /></Panel>
       </div>
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Panel title="Awaiting approval" action={<button className={btn} onClick={() => go("listings")}>View all</button>}>
-          {pending.length === 0 ? <Empty text="No listings waiting for review." /> : (
+      <div className="grid min-w-0 gap-6 xl:grid-cols-2 [&>*]:min-w-0">
+        <Panel title={tr("Awaiting approval", "ፈቃድ በመጠባበቅ ላይ")} action={<button className={btn} onClick={() => go("listings")}>{tr("View all", "ሁሉንም ይመልከቱ")}</button>}>
+          {pending.length === 0 ? <Empty text={tr("No listings waiting for review.", "ለግምገማ የሚጠብቁ ዝርዝሮች የሉም።")} /> : (
             <ul className="-my-2 divide-y divide-border">
               {pending.map((l) => <PendingRow key={l.id} l={l} />)}
             </ul>
           )}
         </Panel>
-        <Panel title="Recent activity" action={<button className={btn} onClick={() => go("audit")}>Audit log</button>}>
-          {d.audit.length === 0 && d.bookings.length === 0 ? <Empty text="No activity yet." /> : (
+        <Panel title={tr("Recent activity", "የቅርብ ጊዜ እንቅስቃሴ")} action={<button className={btn} onClick={() => go("audit")}>{tr("Audit log", "የኦዲት መዝገብ")}</button>}>
+          {d.audit.length === 0 && d.bookings.length === 0 ? <Empty text={tr("No activity yet.", "እስካሁን ምንም እንቅስቃሴ የለም።")} /> : (
             <ul className="-my-2 divide-y divide-border">
               {[
                 ...d.audit.slice(0, 6).map((a) => ({ t: a.created_at, title: a.action.replace(".", " · "), sub: `${a.entity} ${String((a.details as Record<string, unknown>)?.["title"] ?? "")}` })),
-                ...d.bookings.slice(0, 4).map((b) => ({ t: b.created_at, title: `New ${b.kind} request`, sub: `${b.renter_name || "Renter"} · ${formatETB(b.total)}` })),
+                ...d.bookings.slice(0, 4).map((b) => ({ t: b.created_at, title: tr(`New ${b.kind} request`, `አዲስ የ${kindLabel(b.kind)} ጥያቄ`), sub: `${b.renter_name || tr("Renter", "ተከራይ")} · ${formatETB(b.total)}` })),
               ].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 7).map((x, i) => (
                 <li key={i} className="flex items-start gap-3 py-3">
                   <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"><Activity className="h-4 w-4" /></span>
                   <div className="min-w-0 flex-1"><p className="text-sm font-medium capitalize">{x.title}</p><p className="truncate text-xs text-muted-foreground">{x.sub}</p></div>
-                  <span className="text-xs text-muted-foreground">{ago(x.t)}</span>
+                  <span className="text-xs text-muted-foreground">{agoLoc(x.t)}</span>
                 </li>
               ))}
             </ul>
           )}
         </Panel>
       </div>
-      <Panel title="Bookings per month"><BarsChart data={seriesByMonth(d.bookings, (b) => b.created_at)} /></Panel>
+      <Panel title={tr("Bookings per month", "በወር የተደረጉ ቦታ ማስያዞች")}><BarsChart data={seriesByMonth(d.bookings, (b) => b.created_at)} /></Panel>
     </>
   );
 }
 
 function PendingRow({ l }: { l: D["listings"][number] }) {
   const act = useAction();
+  const { tr, categoryLabelLoc, unitLabelLoc } = useI18n();
   return (
     <li className="flex flex-wrap items-center gap-3 py-3">
       <div className="min-w-0 flex-1">
         <Link to="/rentals/$id" params={{ id: l.id }} className="text-sm font-medium hover:text-accent">{l.title}</Link>
-        <p className="text-xs text-muted-foreground">{categoryLabel(l.category)} · {l.neighborhood} · {formatETB(l.price)}/{l.price_unit} · {l.owner_name}</p>
+        <p className="text-xs text-muted-foreground">{categoryLabelLoc(l.category, categoryLabel(l.category))} · {l.neighborhood} · {formatETB(l.price)}/{unitLabelLoc(l.price_unit)} · {l.owner_name}</p>
       </div>
-      <button className={btnAccent} onClick={() => void act(() => supabase.from("listings").update({ status: "approved" }).eq("id", l.id), "Listing approved")}>Approve</button>
+      <button className={btnAccent} onClick={() => void act(() => supabase.from("listings").update({ status: "approved" }).eq("id", l.id), tr("Listing approved", "ዝርዝሩ ጸድቋል"))}>{tr("Approve", "አጽድቅ")}</button>
       <button className={btnDanger} onClick={async () => {
-        const reason = await promptDialog("Reason for rejection (shown to the owner)");
-        if (reason) void act(() => supabase.from("listings").update({ status: "rejected", rejection_reason: reason.slice(0, 300) }).eq("id", l.id), "Listing rejected");
-      }}>Reject</button>
+        const reason = await promptDialog(tr("Reason for rejection (shown to the owner)", "ውድቅ የተደረገበት ምክንያት (ለባለቤቱ ይታያል)"));
+        if (reason) void act(() => supabase.from("listings").update({ status: "rejected", rejection_reason: reason.slice(0, 300) }).eq("id", l.id), tr("Listing rejected", "ዝርዝሩ ውድቅ ተደርጓል"));
+      }}>{tr("Reject", "ውድቅ አድርግ")}</button>
     </li>
   );
 }
 
 function UsersTab({ d, me }: { d: D; me: string }) {
   const act = useAction();
+  const { tr, statusLabel } = useI18n();
   const [filter, setFilter] = useState("");
   const [verifFilter, setVerifFilter] = useState<string>("all");
 
@@ -260,10 +267,17 @@ function UsersTab({ d, me }: { d: D; me: string }) {
     return matchesText && matchesVerif;
   });
 
+  const filterTitle =
+    verifFilter === "all"
+      ? tr(`${rows.length} users`, `${rows.length} ተጠቃሚዎች`)
+      : verifFilter === "verified"
+        ? tr(`${rows.length} Fayda-verified users`, `${rows.length} በፋይዳ የተረጋገጡ ተጠቃሚዎች`)
+        : `${rows.length} ${statusLabel(verifFilter)} ${tr("users", "ተጠቃሚዎች")}`;
+
   return (
     <div className="space-y-6">
       {/* Fayda Identity Verification Metric Bar */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-4">
         <button
           type="button"
           onClick={() => setVerifFilter("all")}
@@ -272,7 +286,7 @@ function UsersTab({ d, me }: { d: D; me: string }) {
           }`}
         >
           <div>
-            <p className="text-xs text-muted-foreground">All Registered Users</p>
+            <p className="text-xs text-muted-foreground">{tr("All Registered Users", "ሁሉም የተመዘገቡ ተጠቃሚዎች")}</p>
             <p className="text-2xl font-bold">{d.profiles.length}</p>
           </div>
           <Users className="h-6 w-6 text-muted-foreground/50" />
@@ -286,7 +300,7 @@ function UsersTab({ d, me }: { d: D; me: string }) {
           }`}
         >
           <div>
-            <p className="text-xs font-medium text-accent">Fayda ID Verified</p>
+            <p className="text-xs font-medium text-accent">{tr("Fayda ID Verified", "በፋይዳ መታወቂያ የተረጋገጡ")}</p>
             <p className="text-2xl font-bold text-accent">{verifiedCount}</p>
           </div>
           <BadgeCheck className="h-6 w-6 text-accent" />
@@ -300,7 +314,7 @@ function UsersTab({ d, me }: { d: D; me: string }) {
           }`}
         >
           <div>
-            <p className="text-xs font-medium text-foreground">Pending Review</p>
+            <p className="text-xs font-medium text-foreground">{tr("Pending Review", "ግምገማ በመጠባበቅ ላይ")}</p>
             <p className="text-2xl font-bold text-foreground">{pendingCount}</p>
           </div>
           <ShieldAlert className="h-6 w-6 text-foreground/70" />
@@ -314,7 +328,7 @@ function UsersTab({ d, me }: { d: D; me: string }) {
           }`}
         >
           <div>
-            <p className="text-xs text-muted-foreground">Not Verified</p>
+            <p className="text-xs text-muted-foreground">{tr("Not Verified", "ያልተረጋገጡ")}</p>
             <p className="text-2xl font-bold text-muted-foreground">{notVerifiedCount}</p>
           </div>
           <ShieldCheck className="h-6 w-6 text-muted-foreground/40" />
@@ -322,7 +336,7 @@ function UsersTab({ d, me }: { d: D; me: string }) {
       </div>
 
       <Panel
-        title={`${rows.length} ${verifFilter === "all" ? "users" : verifFilter === "verified" ? "Fayda-verified users" : verifFilter + " users"}`}
+        title={filterTitle}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -330,34 +344,30 @@ function UsersTab({ d, me }: { d: D; me: string }) {
               onChange={(e) => setVerifFilter(e.target.value)}
               className={input + " h-8 w-44 text-xs"}
             >
-              <option value="all">All verifications ({d.profiles.length})</option>
-              <option value="verified">Fayda Verified ({verifiedCount})</option>
-              <option value="pending">Pending Review ({pendingCount})</option>
-              <option value="not_verified">Not Verified ({notVerifiedCount})</option>
-              <option value="failed">Failed ({failedCount})</option>
+              <option value="all">{tr("All verifications", "ሁሉም ማረጋገጫዎች")} ({d.profiles.length})</option>
+              <option value="verified">{tr("Fayda Verified", "በፋይዳ የተረጋገጡ")} ({verifiedCount})</option>
+              <option value="pending">{tr("Pending Review", "ግምገማ በመጠባበቅ ላይ")} ({pendingCount})</option>
+              <option value="not_verified">{tr("Not Verified", "ያልተረጋገጡ")} ({notVerifiedCount})</option>
+              <option value="failed">{tr("Failed", "ያልተሳኩ")} ({failedCount})</option>
             </select>
             <input
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              placeholder="Search name, email, phone..."
+              placeholder={tr("Search name, email, phone...", "በስም፣ ኢሜይል ወይም ስልክ ይፈልጉ...")}
               className={input + " h-8 w-56 text-xs"}
             />
           </div>
         }
       >
-        <Table head={["User", "Role", "Fayda Verification Status", "Account", "Joined"]}>
+        <Table head={[tr("User", "ተጠቃሚ"), tr("Role", "ሚና"), tr("Fayda Verification Status", "የፋይዳ ማረጋገጫ ሁኔታ"), tr("Account", "መለያ"), tr("Joined", "የተቀላቀሉበት")]}>
           {rows.map((p) => {
             const vStatus = (p.verification_status as VerificationStatus) || (p.verified ? "verified" : "not_verified");
             return (
               <tr key={p.id}>
                 <td className={td}>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <p className="font-medium text-foreground">{p.full_name || "—"}</p>
-                    {p.verified && (
-                      <span title="Fayda National ID Verified">
-                        <BadgeCheck className="h-4 w-4 shrink-0 text-accent" />
-                      </span>
-                    )}
+                    <IdentityVerifiedBadge verified={Boolean(p.verified)} variant="subtle" size="sm" />
                   </div>
                   <p className="text-xs text-muted-foreground">{p.email}</p>
                   {p.phone && <p className="text-xs text-muted-foreground">{p.phone}</p>}
@@ -374,13 +384,13 @@ function UsersTab({ d, me }: { d: D; me: string }) {
                             _user_id: p.id,
                             _role: e.target.value as "admin" | "owner" | "renter",
                           }),
-                        "Role updated"
+                        tr("Role updated", "ሚና ተዘምኗል")
                       )
                     }
                   >
-                    <option value="renter">Renter</option>
-                    <option value="owner">Owner</option>
-                    <option value="admin">Admin</option>
+                    <option value="renter">{tr("Renter", "ተከራይ")}</option>
+                    <option value="owner">{tr("Owner", "ባለቤት")}</option>
+                    <option value="admin">{tr("Admin", "አስተዳዳሪ")}</option>
                   </select>
                 </td>
                 <td className={td}>
@@ -404,14 +414,14 @@ function UsersTab({ d, me }: { d: D; me: string }) {
                                   verified: isVerified,
                                 })
                                 .eq("id", p.id),
-                            `Verification set to ${newStatus}`
+                            tr(`Verification set to ${statusLabel(newStatus)}`, `ማረጋገጫ ወደ ${statusLabel(newStatus)} ተቀይሯል`)
                           );
                         }}
                       >
-                        <option value="not_verified">Not verified</option>
-                        <option value="pending">Pending</option>
-                        <option value="verified">Verified (eSignet)</option>
-                        <option value="failed">Failed</option>
+                        <option value="not_verified">{tr("Not verified", "አልተረጋገጠም")}</option>
+                        <option value="pending">{tr("Pending", "በመጠባበቅ ላይ")}</option>
+                        <option value="verified">{tr("Verified (eSignet)", "ተረጋግጧል (eSignet)")}</option>
+                        <option value="failed">{tr("Failed", "አልተሳካም")}</option>
                       </select>
                     </div>
                   </div>
@@ -431,11 +441,11 @@ function UsersTab({ d, me }: { d: D; me: string }) {
                                   account_status: p.account_status === "active" ? "suspended" : "active",
                                 })
                                 .eq("id", p.id),
-                            "Account updated"
+                            tr("Account updated", "መለያ ተዘምኗል")
                           )
                         }
                       >
-                        {p.account_status === "active" ? "Suspend" : "Reactivate"}
+                        {p.account_status === "active" ? tr("Suspend", "አግድ") : tr("Reactivate", "መልሰህ አንቃ")}
                       </button>
                     )}
                   </div>
@@ -453,6 +463,7 @@ function UsersTab({ d, me }: { d: D; me: string }) {
 function ListingsTab({ d }: { d: D }) {
   const act = useAction();
   const qc = useQueryClient();
+  const { tr, statusLabel, categoryLabelLoc, unitLabelLoc, agoLoc } = useI18n();
   const [activeQueue, setActiveQueue] = useState<"new_listings" | "change_requests">("new_listings");
   const [status, setStatus] = useState("pending");
   const [reviewing, setReviewing] = useState<any | null>(null);
@@ -464,7 +475,7 @@ function ListingsTab({ d }: { d: D }) {
   const handleModerate = async (id: string, newStatus: "approved" | "rejected") => {
     let rejectionReason: string | undefined = undefined;
     if (newStatus === "rejected") {
-      const r = await promptDialog("Reason for rejection:");
+      const r = await promptDialog(tr("Reason for rejection:", "ውድቅ የተደረገበት ምክንያት:"));
       if (!r || !r.trim()) return;
       rejectionReason = r.trim().slice(0, 300);
     }
@@ -472,13 +483,13 @@ function ListingsTab({ d }: { d: D }) {
     await act(async () => {
       await api.moderateListing(id, newStatus, rejectionReason);
       void qc.invalidateQueries({ queryKey: ["admin", "listings"] });
-    }, `Listing ${newStatus}`);
+    }, newStatus === "approved" ? tr("Listing approved", "ዝርዝሩ ጸድቋል") : tr("Listing rejected", "ዝርዝሩ ውድቅ ተደርጓል"));
   };
 
   const handleReviewChangeRequest = async (requestId: string, action: "approve" | "reject") => {
     let feedback: string | undefined = undefined;
     if (action === "reject") {
-      const f = await promptDialog("Rejection feedback for owner (optional):");
+      const f = await promptDialog(tr("Rejection feedback for owner (optional):", "ለባለቤቱ የሚላክ የውድቅነት አስተያየት (አማራጭ):"));
       if (f) feedback = f.trim();
     }
 
@@ -486,15 +497,15 @@ function ListingsTab({ d }: { d: D }) {
       await api.reviewListingChangeRequest(requestId, action, feedback);
       void qc.invalidateQueries({ queryKey: ["admin", "change_requests"] });
       void qc.invalidateQueries({ queryKey: ["admin", "listings"] });
-    }, `Change request ${action === "approve" ? "approved & applied" : "rejected"}`);
+    }, action === "approve" ? tr("Change request approved & applied", "የለውጥ ጥያቄ ጸድቆ ተተግብሯል") : tr("Change request rejected", "የለውጥ ጥያቄ ውድቅ ተደርጓል"));
   };
 
   const handleDeleteListing = async (id: string) => {
-    if (!await confirmDialog("Archive this listing? This will prevent new bookings.")) return;
+    if (!await confirmDialog(tr("Archive this listing? This will prevent new bookings.", "ይህን ዝርዝር ይመዝገብ/ያስቀምጥ? ይህ አዲስ ቦታ ማስያዞችን ይከላከላል።"))) return;
     await act(async () => {
       await api.deleteListing(id);
       void qc.invalidateQueries({ queryKey: ["admin", "listings"] });
-    }, "Listing archived");
+    }, tr("Listing archived", "ዝርዝሩ ተቀምጧል"));
   };
 
   return (
@@ -518,7 +529,7 @@ function ListingsTab({ d }: { d: D }) {
           }`}
         >
           <ListChecks className="h-4 w-4" />
-          New Listings Queue
+          {tr("New Listings Queue", "የአዲስ ዝርዝሮች ወረፋ")}
           {pendingNewCount > 0 && (
             <span className="rounded-full bg-accent px-1.5 py-0.2 text-xs font-semibold text-accent-foreground">
               {pendingNewCount}
@@ -535,7 +546,7 @@ function ListingsTab({ d }: { d: D }) {
           }`}
         >
           <ShieldAlert className="h-4 w-4" />
-          Change Requests Queue
+          {tr("Change Requests Queue", "የለውጥ ጥያቄዎች ወረፋ")}
           {pendingChangeCount > 0 && (
             <span className="rounded-full bg-amber-500 px-1.5 py-0.2 text-xs font-semibold text-white">
               {pendingChangeCount}
@@ -546,21 +557,21 @@ function ListingsTab({ d }: { d: D }) {
 
       {activeQueue === "new_listings" ? (
         <Panel
-          title={`${rows.length} listings`}
+          title={`${rows.length} ${tr("listings", "ዝርዝሮች")}`}
           action={
             <div className="flex flex-wrap gap-1">
               {["pending", "approved", "rejected", "draft", ""].map((s) => (
                 <button key={s} onClick={() => setStatus(s)} className={status === s ? btnAccent : btn}>
-                  {s ? s[0]!.toUpperCase() + s.slice(1) : "All"}
+                  {s ? statusLabel(s) : tr("All", "ሁሉም")}
                 </button>
               ))}
             </div>
           }
         >
           {rows.length === 0 ? (
-            <Empty text="No listings found matching this filter." />
+            <Empty text={tr("No listings found matching this filter.", "ከዚህ ማጣሪያ ጋር የሚዛመድ ዝርዝር አልተገኘም።")} />
           ) : (
-            <Table head={["Listing", "Owner", "Price", "Status", "Premium", "Actions"]}>
+            <Table head={[tr("Listing", "ዝርዝር"), tr("Owner", "ባለቤት"), tr("Price", "ዋጋ"), tr("Status", "ሁኔታ"), tr("Premium", "ፕሪሚየም"), tr("Actions", "እርምጃዎች")]}>
               {rows.map((l) => (
                 <tr key={l.id}>
                   <td className={td}>
@@ -568,18 +579,20 @@ function ListingsTab({ d }: { d: D }) {
                       {l.title}
                     </button>
                     <p className="text-xs text-muted-foreground">
-                      {categoryLabel(l.category)} · {l.neighborhood}
+                      {categoryLabelLoc(l.category, categoryLabel(l.category))} · {l.neighborhood}
                     </p>
                     {l.rejection_reason && (
-                      <p className="text-xs text-destructive">Reason: {l.rejection_reason}</p>
+                      <p className="text-xs text-destructive">{tr("Reason:", "ምክንያት:")} {l.rejection_reason}</p>
                     )}
                   </td>
                   <td className={td}>
-                    {l.owner_name}
-                    {l.owner_verified && <BadgeCheck className="ml-1 inline h-3.5 w-3.5 text-accent" />}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span>{l.owner_name}</span>
+                      <IdentityVerifiedBadge verified={l.owner_verified} variant="subtle" size="sm" />
+                    </div>
                   </td>
                   <td className={td + " whitespace-nowrap"}>
-                    {formatETB(l.price)}/{l.price_unit}
+                    {formatETB(l.price)}/{unitLabelLoc(l.price_unit)}
                   </td>
                   <td className={td}>
                     <Status s={l.status} />
@@ -592,28 +605,28 @@ function ListingsTab({ d }: { d: D }) {
                         void act(async () => {
                           await api.updateListing(l.id, { premium: e.target.checked });
                           void qc.invalidateQueries({ queryKey: ["admin", "listings"] });
-                        }, "Premium updated")
+                        }, tr("Premium updated", "ፕሪሚየም ተዘምኗል"))
                       }
-                      aria-label="Premium"
+                      aria-label={tr("Premium", "ፕሪሚየም")}
                     />
                   </td>
                   <td className={td}>
                     <div className="flex flex-wrap gap-1">
                       <button className={btn} onClick={() => setReviewing(l)}>
-                        View details
+                        {tr("View details", "ዝርዝሮችን ይመልከቱ")}
                       </button>
                       {l.status !== "approved" && (
                         <button className={btnAccent} onClick={() => void handleModerate(l.id, "approved")}>
-                          Approve
+                          {tr("Approve", "አጽድቅ")}
                         </button>
                       )}
                       {l.status !== "rejected" && (
                         <button className={btnDanger} onClick={() => void handleModerate(l.id, "rejected")}>
-                          Reject
+                          {tr("Reject", "ውድቅ አድርግ")}
                         </button>
                       )}
                       <button className={btnDanger} onClick={() => void handleDeleteListing(l.id)}>
-                        Archive
+                        {tr("Archive", "አስቀምጥ")}
                       </button>
                     </div>
                   </td>
@@ -623,9 +636,9 @@ function ListingsTab({ d }: { d: D }) {
           )}
         </Panel>
       ) : (
-        <Panel title={`${d.changeRequests.length} pending change requests`}>
+        <Panel title={`${d.changeRequests.length} ${tr("pending change requests", "በመጠባበቅ ላይ ያሉ የለውጥ ጥያቄዎች")}`}>
           {d.changeRequests.length === 0 ? (
-            <Empty text="No pending change requests right now." />
+            <Empty text={tr("No pending change requests right now.", "በአሁኑ ጊዜ በመጠባበቅ ላይ ያለ የለውጥ ጥያቄ የለም።")} />
           ) : (
             <div className="space-y-4">
               {d.changeRequests.map((cr: any) => {
@@ -637,14 +650,14 @@ function ListingsTab({ d }: { d: D }) {
                       <div>
                         <div className="flex items-center gap-2">
                           <h4 className="font-semibold text-base">
-                            {cr.listing_title || liveListing?.title || "Listing Change Request"}
+                            {cr.listing_title || liveListing?.title || tr("Listing Change Request", "የዝርዝር ለውጥ ጥያቄ")}
                           </h4>
                           <span className="rounded bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                            Pending Review
+                            {tr("Pending Review", "ግምገማ በመጠባበቅ ላይ")}
                           </span>
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          Submitted by <span className="font-medium text-foreground">{cr.owner_name || "Owner"}</span> ({cr.owner_email || "no email"}) · {ago(cr.created_at)}
+                          {tr("Submitted by", "የቀረበው በ")} <span className="font-medium text-foreground">{cr.owner_name || tr("Owner", "ባለቤት")}</span> ({cr.owner_email || tr("no email", "ኢሜይል የለም")}) · {agoLoc(cr.created_at)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -653,14 +666,14 @@ function ListingsTab({ d }: { d: D }) {
                           onClick={() => void handleReviewChangeRequest(cr.id, "approve")}
                         >
                           <CheckCircle2 className="h-4 w-4" />
-                          Approve Changes
+                          {tr("Approve Changes", "ለውጦችን አጽድቅ")}
                         </button>
                         <button
                           className={btnDanger}
                           onClick={() => void handleReviewChangeRequest(cr.id, "reject")}
                         >
                           <XCircle className="h-4 w-4" />
-                          Reject
+                          {tr("Reject", "ውድቅ አድርግ")}
                         </button>
                       </div>
                     </div>
@@ -669,14 +682,14 @@ function ListingsTab({ d }: { d: D }) {
                       <table className="w-full text-left text-xs">
                         <thead>
                           <tr className="border-b border-border/60 text-muted-foreground">
-                            <th className="py-1.5 pr-4 font-semibold w-32">Attribute</th>
-                            <th className="py-1.5 px-4 font-semibold text-muted-foreground">Current Live Value</th>
-                            <th className="py-1.5 px-4 font-semibold text-accent">Requested New Value</th>
+                            <th className="py-1.5 pr-4 font-semibold w-32">{tr("Attribute", "ባህሪ")}</th>
+                            <th className="py-1.5 px-4 font-semibold text-muted-foreground">{tr("Current Live Value", "የአሁኑ ቀጥታ ዋጋ")}</th>
+                            <th className="py-1.5 px-4 font-semibold text-accent">{tr("Requested New Value", "የተጠየቀው አዲስ ዋጋ")}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/40">
                           {Object.entries(changes).map(([field, newVal]) => {
-                            let oldVal: any = (liveListing as any)?.[field];
+                            const oldVal: any = (liveListing as any)?.[field];
                             let formattedOld = String(oldVal ?? "—");
                             let formattedNew = String(newVal ?? "—");
 
@@ -717,19 +730,20 @@ function ListingsTab({ d }: { d: D }) {
 }
 
 function BookingFacts({ b }: { b: any }) {
+  const { tr, unitLabelLoc } = useI18n();
   const rows: [string, string][] = [
-    ["Renter", b.renter_name || "Renter"],
-    ["Phone", b.phone || "No phone"],
-    ["Dates", `${fmtDate(b.start_date)} → ${fmtDate(b.end_date)}`],
-    ["Duration", `${b.duration_units ?? b.units ?? 1} ${b.duration_unit ?? "days"}`],
-    ["Base amount", formatETB(b.base_amount ?? b.total)],
-    ["Service fee", formatETB(b.service_fee ?? 0)],
-    ["Deposit", formatETB(b.deposit_amount ?? 0)],
-    ["Total", formatETB(b.total_amount ?? b.total)],
+    [tr("Renter", "ተከራይ"), b.renter_name || tr("Renter", "ተከራይ")],
+    [tr("Phone", "ስልክ"), b.phone || tr("No phone", "ስልክ የለም")],
+    [tr("Dates", "ቀናት"), `${fmtDate(b.start_date)} → ${fmtDate(b.end_date)}`],
+    [tr("Duration", "ቆይታ"), `${b.duration_units ?? b.units ?? 1} ${unitLabelLoc(b.duration_unit ?? "days")}`],
+    [tr("Base amount", "መሠረታዊ መጠን"), formatETB(b.base_amount ?? b.total)],
+    [tr("Service fee", "የአገልግሎት ክፍያ"), formatETB(b.service_fee ?? 0)],
+    [tr("Deposit", "ተቀማጭ ገንዘብ"), formatETB(b.deposit_amount ?? 0)],
+    [tr("Total", "ጠቅላላ"), formatETB(b.total_amount ?? b.total)],
   ];
   return (
     <section className="rounded-xl border border-border bg-muted/40 p-3 sm:p-4">
-      <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><ShieldCheck className="h-4 w-4 shrink-0 text-accent" /> Rental request</h4>
+      <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><ShieldCheck className="h-4 w-4 shrink-0 text-accent" /> {tr("Rental request", "የኪራይ ጥያቄ")}</h4>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm min-[420px]:grid-cols-2">
         {rows.map(([k, v]) => (
           <div key={k} className="flex min-w-0 justify-between gap-3 border-b border-border/60 py-1">
@@ -738,7 +752,7 @@ function BookingFacts({ b }: { b: any }) {
           </div>
         ))}
       </dl>
-      <p className="mt-3 whitespace-pre-wrap text-sm italic text-muted-foreground [overflow-wrap:anywhere]">{b.message ? `“${b.message}”` : "No note from renter."}</p>
+      <p className="mt-3 whitespace-pre-wrap text-sm italic text-muted-foreground [overflow-wrap:anywhere]">{b.message ? `“${b.message}”` : tr("No note from renter.", "ከተከራይ የተላከ ማስታወሻ የለም።")}</p>
     </section>
   );
 }
@@ -746,13 +760,14 @@ function BookingFacts({ b }: { b: any }) {
 function BookingsTab({ d }: { d: D }) {
   const act = useAction();
   const qc = useQueryClient();
+  const { tr, kindLabel, unitLabelLoc, methodLabel, statusLabel, agoLoc } = useI18n();
   const [activeQueue, setActiveQueue] = useState<"rental_requests" | "payment_verification" | "disputes" | "all">("rental_requests");
   const [filterStatus, setFilterStatus] = useState<string>("");
   const [chatBooking, setChatBooking] = useState<any | null>(null);
   const [evidenceBooking, setEvidenceBooking] = useState<any | null>(null);
   const [reviewBooking, setReviewBooking] = useState<any | null>(null);
 
-  const title = (id: string) => d.listings.find((l) => l.id === id)?.title ?? "Listing";
+  const title = (id: string) => d.listings.find((l) => l.id === id)?.title ?? tr("Listing", "ዝርዝር");
 
   const requestsQueue = d.bookings.filter(
     (b) => b.status === "pending_admin_review" || b.status === "pending",
@@ -764,10 +779,10 @@ function BookingsTab({ d }: { d: D }) {
   const handleAdminReview = async (id: string, action: "approve" | "reject") => {
     let reason = "";
     if (action === "reject") {
-      const res = await promptDialog("Reason for rejecting this rental request (communicated to renter):");
+      const res = await promptDialog(tr("Reason for rejecting this rental request (communicated to renter):", "ይህንን የኪራይ ጥያቄ ውድቅ የተደረገበት ምክንያት (ለተከራይ ይላካል):"));
       if (res === null) return;
       if (!res.trim()) {
-        toast.error("A rejection reason is required.");
+        toast.error(tr("A rejection reason is required.", "የውድቅነት ምክንያት ያስፈልጋል።"));
         return;
       }
       reason = res.trim();
@@ -776,13 +791,13 @@ function BookingsTab({ d }: { d: D }) {
     await act(async () => {
       await api.adminReviewBooking(id, action, reason);
       void qc.invalidateQueries({ queryKey: ["admin", "bookings"] });
-    }, action === "approve" ? "Rental request approved and forwarded to owner" : "Rental request rejected");
+    }, action === "approve" ? tr("Rental request approved and forwarded to owner", "የኪራይ ጥያቄ ጸድቆ ለባለቤቱ ተላልፏል") : tr("Rental request rejected", "የኪራይ ጥያቄ ውድቅ ተደርጓል"));
   };
 
   const handleVerifyPayment = async (id: string, action: "verify" | "reject") => {
     let notes = "";
     if (action === "reject") {
-      const res = await promptDialog("Explanation for payment rejection (communicated to renter):");
+      const res = await promptDialog(tr("Explanation for payment rejection (communicated to renter):", "ክፍያ ውድቅ የተደረገበት ማብራሪያ (ለተከራይ ይላካል):"));
       if (res === null) return;
       notes = res.trim();
     }
@@ -790,13 +805,16 @@ function BookingsTab({ d }: { d: D }) {
     await act(async () => {
       await api.verifyBookingPayment(id, action, notes);
       void qc.invalidateQueries({ queryKey: ["admin", "bookings"] });
-    }, action === "verify" ? "Payment verified! Booking confirmed and in-app chat unlocked." : "Payment rejected");
+    }, action === "verify" ? tr("Payment verified! Booking confirmed and in-app chat unlocked.", "ክፍያ ተረጋግጧል! ቦታ ማስያዝ ጸድቋል እና የውስጠ-መተግበሪያ ውይይት ተከፍቷል።") : tr("Payment rejected", "ክፍያ ውድቅ ተደርጓል"));
   };
 
   const handleApproveHandover = async (bookingId: string) => {
     if (
       !await confirmDialog(
-        "Approve physical handover? This confirms the renter received the asset and schedules the owner payout for disbursement within 24 hours.",
+        tr(
+          "Approve physical handover? This confirms the renter received the asset and schedules the owner payout for disbursement within 24 hours.",
+          "አካላዊ ርክክብን ያጸድቁ? ይህ ተከራዩ ንብረቱን መቀበሉን ያረጋግጣል እና የባለቤቱን ክፍያ በ24 ሰዓት ውስጥ እንዲከፈል ያዘጋጃል።",
+        ),
       )
     )
       return;
@@ -804,7 +822,7 @@ function BookingsTab({ d }: { d: D }) {
       await api.approveHandoverPayout(bookingId);
       void qc.invalidateQueries({ queryKey: ["admin", "bookings"] });
       void qc.invalidateQueries({ queryKey: ["admin", "payouts"] });
-    }, "Physical handover approved! Owner payout scheduled for disbursement within 24 hours.");
+    }, tr("Physical handover approved! Owner payout scheduled for disbursement within 24 hours.", "አካላዊ ርክክብ ጸድቋል! የባለቤቱ ክፍያ በ24 ሰዓት ውስጥ እንዲላክ ተይዟል።"));
   };
 
   const handleResolveDispute = async (
@@ -813,7 +831,7 @@ function BookingsTab({ d }: { d: D }) {
     payoutAction?: "eligible" | "refund_renter" | "split",
     depositAction?: "refund_full" | "forfeit_to_owner" | "split",
   ) => {
-    const notes = await promptDialog("Enter dispute resolution notes for platform records and parties:") || "Admin dispute adjudication completed.";
+    const notes = await promptDialog(tr("Enter dispute resolution notes for platform records and parties:", "ለመድረኩ መዝገብ እና ለባለድርሻዎች የክርክር መፍቻ ማስታወሻ ያስገቡ:")) || "Admin dispute adjudication completed.";
     await act(async () => {
       await api.resolveDispute(bookingId, {
         action: action === "resolved" ? "resolve" : "dismiss",
@@ -825,7 +843,7 @@ function BookingsTab({ d }: { d: D }) {
       });
       void qc.invalidateQueries({ queryKey: ["admin", "bookings"] });
       void qc.invalidateQueries({ queryKey: ["admin", "payouts"] });
-    }, "Dispute successfully adjudicated and settlement instructions updated.");
+    }, tr("Dispute successfully adjudicated and settlement instructions updated.", "ክርክሩ በተሳካ ሁኔታ ተፈቷል እና የክፍያ መመሪያዎች ተዘምነዋል።"));
   };
 
   const reviewListing = reviewBooking ? d.listings.find((l) => l.id === reviewBooking.listing_id) : undefined;
@@ -835,8 +853,8 @@ function BookingsTab({ d }: { d: D }) {
       {reviewBooking && reviewListing && (
         <ListingReviewModal
           listing={reviewListing as any}
-          label="Rental request review"
-          approveLabel="Approve for Owner"
+          label={tr("Rental request review", "የኪራይ ጥያቄ ግምገማ")}
+          approveLabel={tr("Approve for Owner", "ለባለቤቱ አጽድቅ")}
           onClose={() => setReviewBooking(null)}
           onApprove={() => { const id = reviewBooking.id; setReviewBooking(null); void handleAdminReview(id, "approve"); }}
           onReject={() => { const id = reviewBooking.id; setReviewBooking(null); void handleAdminReview(id, "reject"); }}
@@ -845,9 +863,9 @@ function BookingsTab({ d }: { d: D }) {
       )}
       {reviewBooking && !reviewListing && (
         <ListingReviewModal
-          listing={{ ...(reviewBooking.listing ?? {}), id: reviewBooking.listing_id, title: reviewBooking.listing?.title || "Listing", status: reviewBooking.status } as any}
-          label="Rental request review"
-          approveLabel="Approve for Owner"
+          listing={{ ...(reviewBooking.listing ?? {}), id: reviewBooking.listing_id, title: reviewBooking.listing?.title || tr("Listing", "ዝርዝር"), status: reviewBooking.status } as any}
+          label={tr("Rental request review", "የኪራይ ጥያቄ ግምገማ")}
+          approveLabel={tr("Approve for Owner", "ለባለቤቱ አጽድቅ")}
           onClose={() => setReviewBooking(null)}
           onApprove={() => { const id = reviewBooking.id; setReviewBooking(null); void handleAdminReview(id, "approve"); }}
           onReject={() => { const id = reviewBooking.id; setReviewBooking(null); void handleAdminReview(id, "reject"); }}
@@ -865,7 +883,7 @@ function BookingsTab({ d }: { d: D }) {
           }`}
         >
           <CalendarCheck className="h-4 w-4" />
-          Rental Requests Review
+          {tr("Rental Requests Review", "የኪራይ ጥያቄዎች ግምገማ")}
           {requestsQueue.length > 0 && (
             <span className="rounded-full bg-accent px-1.5 py-0.2 text-xs font-semibold text-accent-foreground">
               {requestsQueue.length}
@@ -882,7 +900,7 @@ function BookingsTab({ d }: { d: D }) {
           }`}
         >
           <Banknote className="h-4 w-4" />
-          Payment Verification
+          {tr("Payment Verification", "የክፍያ ማረጋገጫ")}
           {paymentQueue.length > 0 && (
             <span className="rounded-full bg-emerald-600 px-1.5 py-0.2 text-xs font-semibold text-white">
               {paymentQueue.length}
@@ -899,7 +917,7 @@ function BookingsTab({ d }: { d: D }) {
           }`}
         >
           <AlertTriangle className="h-4 w-4" />
-          Rental Disputes
+          {tr("Rental Disputes", "የኪራይ ክርክሮች")}
           {disputesQueue.length > 0 && (
             <span className="rounded-full bg-destructive px-1.5 py-0.2 text-xs font-semibold text-white">
               {disputesQueue.length}
@@ -915,34 +933,34 @@ function BookingsTab({ d }: { d: D }) {
               : "bg-muted text-muted-foreground hover:bg-muted/80"
           }`}
         >
-          All Bookings ({d.bookings.length})
+          {tr("All Bookings", "ሁሉም ቦታ ማስያዞች")} ({d.bookings.length})
         </button>
       </div>
 
       {activeQueue === "rental_requests" && (
-        <Panel title={`${requestsQueue.length} rental requests awaiting admin review`}>
+        <Panel title={`${requestsQueue.length} ${tr("rental requests awaiting admin review", "የአስተዳዳሪ ግምገማ የሚጠብቁ የኪራይ ጥያቄዎች")}`}>
           {requestsQueue.length === 0 ? (
-            <Empty text="No rental requests currently waiting for admin review." />
+            <Empty text={tr("No rental requests currently waiting for admin review.", "በአሁኑ ጊዜ የአስተዳዳሪ ግምገማ የሚጠብቅ የኪራይ ጥያቄ የለም።")} />
           ) : (
             <div className="grid min-w-0 gap-3 p-1 md:grid-cols-2 2xl:grid-cols-3">
               {requestsQueue.map((b) => (
                 <article key={b.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{b.listing?.title || title(b.listing_id)}</p>
-                    <p className="text-xs text-muted-foreground">{b.listing?.city || "Listing"} · {b.kind}</p>
+                    <p className="text-xs text-muted-foreground">{b.listing?.city || tr("Listing", "ዝርዝር")} · {kindLabel(b.kind)}</p>
                   </div>
                   <dl className="grid grid-cols-1 gap-2 text-sm min-[420px]:grid-cols-2">
-                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">Renter</dt><dd className="truncate font-medium">{b.renter_name || "Renter"}</dd></div>
-                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">Dates</dt><dd className="font-medium">{fmtDate(b.start_date)} → {fmtDate(b.end_date)}</dd></div>
-                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">Total</dt><dd className="font-bold text-accent">{formatETB(b.total_amount ?? b.total)}</dd></div>
-                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">Duration</dt><dd className="font-medium">{b.duration_units ?? b.units ?? 1} {b.duration_unit ?? "days"}</dd></div>
+                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">{tr("Renter", "ተከራይ")}</dt><dd className="truncate font-medium">{b.renter_name || tr("Renter", "ተከራይ")}</dd></div>
+                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">{tr("Dates", "ቀናት")}</dt><dd className="font-medium">{fmtDate(b.start_date)} → {fmtDate(b.end_date)}</dd></div>
+                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">{tr("Total", "ጠቅላላ")}</dt><dd className="font-bold text-accent">{formatETB(b.total_amount ?? b.total)}</dd></div>
+                    <div className="min-w-0"><dt className="text-xs text-muted-foreground">{tr("Duration", "ቆይታ")}</dt><dd className="font-medium">{b.duration_units ?? b.units ?? 1} {unitLabelLoc(b.duration_unit ?? "days")}</dd></div>
                   </dl>
                   <div className="mt-auto flex flex-wrap gap-2">
                     <button className={btnAccent} onClick={() => setReviewBooking(b)}>
-                      Review details
+                      {tr("Review details", "ዝርዝሮችን ይገምግሙ")}
                     </button>
                     <button className={btnDanger} onClick={() => void handleAdminReview(b.id, "reject")}>
-                      Reject
+                      {tr("Reject", "ውድቅ አድርግ")}
                     </button>
                   </div>
                 </article>
@@ -953,11 +971,11 @@ function BookingsTab({ d }: { d: D }) {
       )}
 
       {activeQueue === "payment_verification" && (
-        <Panel title={`${paymentQueue.length} payments awaiting verification`}>
+        <Panel title={`${paymentQueue.length} ${tr("payments awaiting verification", "ማረጋገጫ የሚጠብቁ ክፍያዎች")}`}>
           {paymentQueue.length === 0 ? (
-            <Empty text="No payments currently waiting for verification." />
+            <Empty text={tr("No payments currently waiting for verification.", "በአሁኑ ጊዜ ማረጋገጫ የሚጠብቅ ክፍያ የለም።")} />
           ) : (
-            <Table head={["Listing", "Renter", "Total Amount", "Method & Reference", "Submitted", "Actions"]}>
+            <Table head={[tr("Listing", "ዝርዝር"), tr("Renter", "ተከራይ"), tr("Total Amount", "ጠቅላላ መጠን"), tr("Method & Reference", "ዘዴ እና ማጣቀሻ"), tr("Submitted", "የቀረበበት"), tr("Actions", "እርምጃዎች")]}>
               {paymentQueue.map((b) => (
                 <tr key={b.id}>
                   <td className={td}>
@@ -966,25 +984,25 @@ function BookingsTab({ d }: { d: D }) {
                     </Link>
                   </td>
                   <td className={td}>
-                    <p className="font-medium">{b.renter_name || "Renter"}</p>
+                    <p className="font-medium">{b.renter_name || tr("Renter", "ተከራይ")}</p>
                     <p className="text-xs text-muted-foreground">{b.phone}</p>
                   </td>
                   <td className={td}>
                     <p className="font-bold text-base text-accent">{formatETB(b.total_amount ?? b.total)}</p>
                     <p className="text-[11px] text-muted-foreground">
-                      Deposit: {formatETB(b.deposit_amount ?? 0)} · Fee: {formatETB(b.service_fee ?? 0)}
+                      {tr("Deposit:", "ተቀማጭ:")} {formatETB(b.deposit_amount ?? 0)} · {tr("Fee:", "ክፍያ:")} {formatETB(b.service_fee ?? 0)}
                     </p>
                   </td>
                   <td className={td}>
                     <span className="rounded bg-muted px-2 py-0.5 text-xs font-semibold uppercase">
-                      {b.payment?.method || "Telebirr / Transfer"}
+                      {b.payment?.method ? methodLabel(b.payment.method) : tr("Telebirr / Transfer", "ቴሌብር / ዝውውር")}
                     </span>
                     <p className="text-xs font-mono font-medium mt-1">
-                      Ref: {b.payment?.reference || "Pending ref"}
+                      {tr("Ref:", "ማጣቀሻ:")} {b.payment?.reference || tr("Pending ref", "ማጣቀሻ በመጠባበቅ ላይ")}
                     </p>
                   </td>
                   <td className={td + " whitespace-nowrap text-xs text-muted-foreground"}>
-                    {ago(b.payment_submitted_at || b.created_at)}
+                    {agoLoc(b.payment_submitted_at || b.created_at)}
                   </td>
                   <td className={td}>
                     <div className="flex flex-wrap gap-1">
@@ -992,13 +1010,13 @@ function BookingsTab({ d }: { d: D }) {
                         className={btnAccent}
                         onClick={() => void handleVerifyPayment(b.id, "verify")}
                       >
-                        Verify & Confirm
+                        {tr("Verify & Confirm", "አረጋግጥ እና አጽድቅ")}
                       </button>
                       <button
                         className={btnDanger}
                         onClick={() => void handleVerifyPayment(b.id, "reject")}
                       >
-                        Reject Payment
+                        {tr("Reject Payment", "ክፍያ ውድቅ አድርግ")}
                       </button>
                     </div>
                   </td>
@@ -1010,35 +1028,35 @@ function BookingsTab({ d }: { d: D }) {
       )}
 
       {activeQueue === "disputes" && (
-        <Panel title={`${disputesQueue.length} rental disputes awaiting resolution`}>
+        <Panel title={`${disputesQueue.length} ${tr("rental disputes awaiting resolution", "መፍትሄ የሚጠብቁ የኪራይ ክርክሮች")}`}>
           {disputesQueue.length === 0 ? (
-            <Empty text="No open rental disputes right now." />
+            <Empty text={tr("No open rental disputes right now.", "በአሁኑ ጊዜ ክፍት የኪራይ ክርክር የለም።")} />
           ) : (
-            <Table head={["Listing & Parties", "Financials in Custody", "Dispute Claims", "Actions"]}>
+            <Table head={[tr("Listing & Parties", "ዝርዝር እና ወገኖች"), tr("Financials in Custody", "በጥበቃ ላይ ያለ ገንዘብ"), tr("Dispute Claims", "የክርክር ነጥቦች"), tr("Actions", "እርምጃዎች")]}>
               {disputesQueue.map((b) => (
                 <tr key={b.id}>
                   <td className={td}>
                     <p className="font-semibold">{b.listing?.title || title(b.listing_id)}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Renter: <span className="font-medium text-foreground">{b.renter_name}</span> · Owner ID: <span className="font-mono">{b.owner_id?.slice(0, 8)}…</span>
+                      {tr("Renter:", "ተከራይ:")} <span className="font-medium text-foreground">{b.renter_name}</span> · {tr("Owner ID:", "የባለቤት መለያ:")} <span className="font-mono">{b.owner_id?.slice(0, 8)}…</span>
                     </p>
                     <span className="mt-1 inline-block rounded bg-destructive/15 px-2 py-0.5 text-xs font-bold text-destructive">
-                      Disputed by {b.dispute_raised_by || "Party"}
+                      {tr("Disputed by", "ክርክር ያነሳው")} {b.dispute_raised_by || tr("Party", "ወገን")}
                     </span>
                   </td>
                   <td className={td}>
-                    <p className="font-bold text-foreground">Base: {formatETB(b.base_amount ?? b.total)}</p>
+                    <p className="font-bold text-foreground">{tr("Base:", "መሠረታዊ:")} {formatETB(b.base_amount ?? b.total)}</p>
                     <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">
-                      Deposit: {formatETB(b.deposit_amount ?? 0)}
+                      {tr("Deposit:", "ተቀማጭ:")} {formatETB(b.deposit_amount ?? 0)}
                     </p>
                     <p className="text-[10px] text-muted-foreground mt-1">
-                      Payout status: <span className="font-semibold uppercase text-destructive">{b.payout_status || "on_hold"}</span>
+                      {tr("Payout status:", "የክፍያ ሁኔታ:")} <span className="font-semibold uppercase text-destructive">{statusLabel(b.payout_status || "on_hold")}</span>
                     </p>
                   </td>
                   <td className={td}>
                     <div className="max-w-xs space-y-1">
                       <p className="text-xs font-semibold text-foreground">
-                        {b.dispute_status || "Damage / Breach Report"}
+                        {b.dispute_status ? statusLabel(b.dispute_status) : tr("Damage / Breach Report", "የጉዳት / የውል ጥሰት ሪፖርት")}
                       </p>
                       {b.notes && (
                         <p className="text-xs text-muted-foreground italic line-clamp-3">
@@ -1053,27 +1071,27 @@ function BookingsTab({ d }: { d: D }) {
                         className={btn}
                         onClick={() => setEvidenceBooking(b)}
                       >
-                        Check Evidence
+                        {tr("Check Evidence", "ማስረጃ ይመልከቱ")}
                       </button>
                       <button
                         className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700"
                         onClick={() => void handleResolveDispute(b.id, "resolved", "eligible", "forfeit_to_owner")}
-                        title="Release rent and deposit to owner due to confirmed damage"
+                        title={tr("Release rent and deposit to owner due to confirmed damage", "በተረጋገጠ ጉዳት ምክንያት ኪራይ እና ተቀማጭ ገንዘብ ለባለቤቱ ይልቀቁ")}
                       >
-                        Award to Owner
+                        {tr("Award to Owner", "ለባለቤቱ ወስን")}
                       </button>
                       <button
                         className="inline-flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-2 py-1 text-xs font-medium text-white hover:bg-blue-700"
                         onClick={() => void handleResolveDispute(b.id, "resolved", "refund_renter", "refund_full")}
-                        title="Refund rental payment and deposit to renter"
+                        title={tr("Refund rental payment and deposit to renter", "የኪራይ ክፍያ እና ተቀማጭ ገንዘብ ለተከራይ ይመልሱ")}
                       >
-                        Refund Renter
+                        {tr("Refund Renter", "ለተከራይ መልስ")}
                       </button>
                       <button
                         className={btnDanger}
                         onClick={() => void handleResolveDispute(b.id, "dismissed")}
                       >
-                        Dismiss Dispute
+                        {tr("Dismiss Dispute", "ክርክሩን ዝጋ")}
                       </button>
                     </div>
                   </td>
@@ -1086,7 +1104,7 @@ function BookingsTab({ d }: { d: D }) {
 
       {activeQueue === "all" && (
         <Panel
-          title={`${allRows.length} bookings`}
+          title={`${allRows.length} ${tr("bookings", "ቦታ ማስያዞች")}`}
           action={
             <div className="flex flex-wrap gap-1">
               {["", "pending_admin_review", "pending_owner_approval", "accepted_awaiting_payment", "payment_submitted", "confirmed", "active", "completed", "cancelled", "disputed"].map((s) => (
@@ -1095,16 +1113,16 @@ function BookingsTab({ d }: { d: D }) {
                   onClick={() => setFilterStatus(s)}
                   className={filterStatus === s ? btnAccent : btn}
                 >
-                  {s ? s.replace(/_/g, " ") : "All"}
+                  {s ? statusLabel(s) : tr("All", "ሁሉም")}
                 </button>
               ))}
             </div>
           }
         >
           {allRows.length === 0 ? (
-            <Empty text="No bookings found matching filter." />
+            <Empty text={tr("No bookings found matching filter.", "ከማጣሪያው ጋር የሚዛመድ ቦታ ማስያዝ አልተገኘም።")} />
           ) : (
-            <Table head={["Listing", "Renter", "Dates", "Total", "Status", "Actions"]}>
+            <Table head={[tr("Listing", "ዝርዝር"), tr("Renter", "ተከራይ"), tr("Dates", "ቀናት"), tr("Total", "ጠቅላላ"), tr("Status", "ሁኔታ"), tr("Actions", "እርምጃዎች")]}>
               {allRows.map((b) => (
                 <tr key={b.id}>
                   <td className={td + " font-medium"}>
@@ -1123,7 +1141,7 @@ function BookingsTab({ d }: { d: D }) {
                           className={btn}
                           onClick={() => setChatBooking(b)}
                         >
-                          Chat
+                          {tr("Chat", "ውይይት")}
                         </button>
                       )}
                       {["active", "completed", "disputed"].includes(b.status) && (
@@ -1131,21 +1149,21 @@ function BookingsTab({ d }: { d: D }) {
                           className={btn}
                           onClick={() => setEvidenceBooking(b)}
                         >
-                          Evidence
+                          {tr("Evidence", "ማስረጃ")}
                         </button>
                       )}
                       {b.status === "active" && (
                         b.payout_status === "eligible" ? (
                           <span className="inline-flex items-center rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                            Payout in 24h
+                            {tr("Payout in 24h", "ክፍያ በ24 ሰዓት ውስጥ")}
                           </span>
                         ) : (
                           <button
                             className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-1 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700"
                             onClick={() => void handleApproveHandover(b.id)}
-                            title="Approve physical check-in and release owner payout within 24 hours"
+                            title={tr("Approve physical check-in and release owner payout within 24 hours", "አካላዊ ርክክብን ያጽድቁ እና የባለቤቱን ክፍያ በ24 ሰዓት ውስጥ ይልቀቁ")}
                           >
-                            Approve Handover (24h)
+                            {tr("Approve Handover (24h)", "ርክክብን አጽድቅ (24ሰ)")}
                           </button>
                         )
                       )}
@@ -1180,6 +1198,7 @@ function BookingsTab({ d }: { d: D }) {
 function PaymentsTab({ d }: { d: D }) {
   const act = useAction();
   const qc = useQueryClient();
+  const { tr, statusLabel, methodLabel } = useI18n();
 
   const { data: payouts = [] } = useQuery({
     queryKey: ["admin", "payouts"],
@@ -1187,18 +1206,21 @@ function PaymentsTab({ d }: { d: D }) {
   });
 
   const handleDisburse = async (payoutId: string) => {
-    if (!await confirmDialog("Confirm payout disbursement to owner's registered bank account?")) return;
+    if (!await confirmDialog(tr("Confirm payout disbursement to owner's registered bank account?", "ወደ ባለቤቱ የተመዘገበ የባንክ ሂሳብ ክፍያ መላኩን ያረጋግጡ?"))) return;
     await act(async () => {
       await api.disbursePayout(payoutId);
       void qc.invalidateQueries({ queryKey: ["admin", "payouts"] });
       void qc.invalidateQueries({ queryKey: ["admin", "bookings"] });
-    }, "Payout marked as disbursed to owner.");
+    }, tr("Payout marked as disbursed to owner.", "ክፍያው ለባለቤቱ እንደተላለፈ ተመዝግቧል።"));
   };
 
   const handleApproveHandover = async (bookingId: string) => {
     if (
       !await confirmDialog(
-        "Approve physical handover? This confirms the renter received the asset and schedules the owner payout for disbursement within 24 hours.",
+        tr(
+          "Approve physical handover? This confirms the renter received the asset and schedules the owner payout for disbursement within 24 hours.",
+          "አካላዊ ርክክብን ያጸድቁ? ይህ ተከራዩ ንብረቱን መቀበሉን ያረጋግጣል እና የባለቤቱን ክፍያ በ24 ሰዓት ውስጥ እንዲከፈል ያዘጋጃል።",
+        ),
       )
     )
       return;
@@ -1206,7 +1228,7 @@ function PaymentsTab({ d }: { d: D }) {
       await api.approveHandoverPayout(bookingId);
       void qc.invalidateQueries({ queryKey: ["admin", "bookings"] });
       void qc.invalidateQueries({ queryKey: ["admin", "payouts"] });
-    }, "Handover approved! Owner payout scheduled for disbursement within 24 hours.");
+    }, tr("Handover approved! Owner payout scheduled for disbursement within 24 hours.", "ርክክብ ጸድቋል! የባለቤቱ ክፍያ በ24 ሰዓት ውስጥ እንዲላክ ተይዟል።"));
   };
 
   const gmv = d.payments.reduce((s, p) => s + Number(p.amount), 0);
@@ -1217,18 +1239,18 @@ function PaymentsTab({ d }: { d: D }) {
   return (
     <div className="space-y-6">
       <StatGrid>
-        <StatCard icon={Banknote} label="Total recorded" value={formatETB(gmv)} />
-        <StatCard icon={Percent} label="Platform service fees" value={formatETB(com)} tone="primary" />
-        <StatCard icon={Landmark} label="Eligible for Payout" value={eligiblePayouts.length} hint={`${formatETB(eligiblePayouts.reduce((s: number, p: any) => s + Number(p.net_payout), 0))}`} tone="warning" />
-        <StatCard icon={AlertTriangle} label="Payouts on Hold" value={onHoldPayouts.length} {...(onHoldPayouts.length > 0 ? { tone: "destructive" as const } : {})} />
+        <StatCard icon={Banknote} label={tr("Total recorded", "ጠቅላላ የተመዘገበ")} value={formatETB(gmv)} />
+        <StatCard icon={Percent} label={tr("Platform service fees", "የመድረክ አገልግሎት ክፍያ")} value={formatETB(com)} tone="primary" />
+        <StatCard icon={Landmark} label={tr("Eligible for Payout", "ለክፍያ ብቁ")} value={eligiblePayouts.length} hint={`${formatETB(eligiblePayouts.reduce((s: number, p: any) => s + Number(p.net_payout), 0))}`} tone="warning" />
+        <StatCard icon={AlertTriangle} label={tr("Payouts on Hold", "በእገዳ ላይ ያሉ ክፍያዎች")} value={onHoldPayouts.length} {...(onHoldPayouts.length > 0 ? { tone: "destructive" as const } : {})} />
       </StatGrid>
 
       {/* Custody & Payout Settlements Panel */}
-      <Panel title={`${payouts.length} platform escrow & settlement payouts`}>
+      <Panel title={`${payouts.length} ${tr("platform escrow & settlement payouts", "የመድረክ ጥበቃ እና የባለቤት ክፍያዎች")}`}>
         {payouts.length === 0 ? (
-          <Empty text="No payout records created yet. Payout records are generated upon admin payment verification." />
+          <Empty text={tr("No payout records created yet. Payout records are generated upon admin payment verification.", "እስካሁን የክፍያ መዝገብ አልተፈጠረም። የክፍያ መዝገቦች የሚፈጠሩት አስተዳዳሪ ክፍያውን ሲያረጋግጥ ነው።")} />
         ) : (
-          <Table head={["Payout ID & Booking", "Owner & Bank Account", "Gross / Service Fee", "Net Owner Payout", "Dispute Window & Status", "Action"]}>
+          <Table head={[tr("Payout ID & Booking", "የክፍያ መለያ እና ቦታ ማስያዝ"), tr("Owner & Bank Account", "ባለቤት እና የባንክ ሂሳብ"), tr("Gross / Service Fee", "ጠቅላላ / የአገልግሎት ክፍያ"), tr("Net Owner Payout", "የባለቤት የተጣራ ክፍያ"), tr("Dispute Window & Status", "የክርክር ጊዜ እና ሁኔታ"), tr("Action", "እርምጃ")]}>
             {payouts.map((p: any) => {
               const isEligible = p.status === "eligible";
               const isOnHold = p.status === "on_hold";
@@ -1238,21 +1260,21 @@ function PaymentsTab({ d }: { d: D }) {
                 <tr key={p.id}>
                   <td className={td}>
                     <p className="font-mono text-xs font-semibold">{p.id.slice(0, 10)}…</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">Booking: {p.booking_id?.slice(0, 8)}…</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">{tr("Booking:", "ቦታ ማስያዝ:")} {p.booking_id?.slice(0, 8)}…</p>
                   </td>
                   <td className={td}>
-                    <p className="font-medium text-xs">Owner: {p.owner_id?.slice(0, 8)}…</p>
+                    <p className="font-medium text-xs">{tr("Owner:", "ባለቤት:")} {p.owner_id?.slice(0, 8)}…</p>
                     {p.payout_method ? (
                       <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
                         {p.payout_method.bank_name} · {p.payout_method.account_number_masked}
                       </p>
                     ) : (
-                      <p className="text-[11px] text-amber-600 dark:text-amber-400">Default CBE Transfer</p>
+                      <p className="text-[11px] text-amber-600 dark:text-amber-400">{tr("Default CBE Transfer", "ነባሪ CBE ዝውውር")}</p>
                     )}
                   </td>
                   <td className={td}>
                     <p className="font-semibold text-xs">{formatETB(p.gross_amount)}</p>
-                    <p className="text-[10px] text-muted-foreground">Fee: {formatETB(p.service_fee)}</p>
+                    <p className="text-[10px] text-muted-foreground">{tr("Fee:", "ክፍያ:")} {formatETB(p.service_fee)}</p>
                   </td>
                   <td className={td}>
                     <p className="font-bold text-accent">{formatETB(p.net_payout)}</p>
@@ -1268,11 +1290,11 @@ function PaymentsTab({ d }: { d: D }) {
                           ? "bg-muted text-muted-foreground"
                           : "bg-blue-500/15 text-blue-700 dark:text-blue-300"
                       }`}>
-                        {p.status?.replace(/_/g, " ")}
+                        {statusLabel(p.status ?? "")}
                       </span>
                       {p.eligible_at && (
                         <p className="text-[10px] text-muted-foreground">
-                          Eligible: {fmtDate(p.eligible_at)}
+                          {tr("Eligible:", "ብቁ የሚሆንበት:")} {fmtDate(p.eligible_at)}
                         </p>
                       )}
                     </div>
@@ -1283,23 +1305,23 @@ function PaymentsTab({ d }: { d: D }) {
                         className={btnAccent}
                         onClick={() => void handleDisburse(p.id)}
                       >
-                        Disburse
+                        {tr("Disburse", "ክፍያ ላክ")}
                       </button>
                     )}
                     {!isEligible && !isOnHold && !isDisbursed && (
                       <button
                         className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-1 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700"
                         onClick={() => void handleApproveHandover(p.booking_id)}
-                        title="Approve physical check-in and release owner payout within 24 hours"
+                        title={tr("Approve physical check-in and release owner payout within 24 hours", "አካላዊ ርክክብን ያጽድቁ እና የባለቤቱን ክፍያ በ24 ሰዓት ውስጥ ይልቀቁ")}
                       >
-                        Approve (24h)
+                        {tr("Approve (24h)", "አጽድቅ (24ሰ)")}
                       </button>
                     )}
                     {isOnHold && (
-                      <span className="text-xs text-destructive font-medium">Frozen in Dispute</span>
+                      <span className="text-xs text-destructive font-medium">{tr("Frozen in Dispute", "በክርክር ምክንያት ታግዷል")}</span>
                     )}
                     {isDisbursed && (
-                      <span className="text-xs text-muted-foreground">Disbursed {p.disbursed_at ? fmtDate(p.disbursed_at) : ""}</span>
+                      <span className="text-xs text-muted-foreground">{tr("Disbursed", "ተላልፏል")} {p.disbursed_at ? fmtDate(p.disbursed_at) : ""}</span>
                     )}
                   </td>
                 </tr>
@@ -1309,12 +1331,12 @@ function PaymentsTab({ d }: { d: D }) {
         )}
       </Panel>
 
-      <Panel title="Commission per month"><BarsChart data={seriesByMonth(d.payments, (p) => p.created_at, (p) => Number(p.commission_amount))} /></Panel>
-      <Panel title="All payments">
-        {d.payments.length === 0 ? <Empty text="No payments recorded yet." /> : (
-          <Table head={["Date", "Amount", "Method", "Reference", "Commission"]}>
+      <Panel title={tr("Commission per month", "በወር የተገኘ ኮሚሽን")}><BarsChart data={seriesByMonth(d.payments, (p) => p.created_at, (p) => Number(p.commission_amount))} /></Panel>
+      <Panel title={tr("All payments", "ሁሉም ክፍያዎች")}>
+        {d.payments.length === 0 ? <Empty text={tr("No payments recorded yet.", "እስካሁን የተመዘገበ ክፍያ የለም።")} /> : (
+          <Table head={[tr("Date", "ቀን"), tr("Amount", "መጠን"), tr("Method", "ዘዴ"), tr("Reference", "ማጣቀሻ"), tr("Commission", "ኮሚሽን")]}>
             {d.payments.map((p) => (
-              <tr key={p.id}><td className={td}>{fmtDate(p.created_at)}</td><td className={td + " font-medium"}>{formatETB(p.amount)}</td><td className={td + " capitalize"}>{p.method.replace("_", " ")}</td><td className={td}>{p.reference || "—"}</td><td className={td}>{formatETB(p.commission_amount)} ({p.commission_rate}%)</td></tr>
+              <tr key={p.id}><td className={td}>{fmtDate(p.created_at)}</td><td className={td + " font-medium"}>{formatETB(p.amount)}</td><td className={td + " capitalize"}>{methodLabel(p.method)}</td><td className={td}>{p.reference || "—"}</td><td className={td}>{formatETB(p.commission_amount)} ({p.commission_rate}%)</td></tr>
             ))}
           </Table>
         )}
@@ -1325,24 +1347,25 @@ function PaymentsTab({ d }: { d: D }) {
 
 function ReportsTab({ d }: { d: D }) {
   const act = useAction();
+  const { tr, reportKindLabel, agoLoc } = useI18n();
   return (
-    <Panel title={`${d.reports.length} reports`}>
-      {d.reports.length === 0 ? <Empty text="No reports filed." /> : (
+    <Panel title={`${d.reports.length} ${tr("reports", "ሪፖርቶች")}`}>
+      {d.reports.length === 0 ? <Empty text={tr("No reports filed.", "ምንም ሪፖርት አልቀረበም።")} /> : (
         <ul className="-my-2 divide-y divide-border">
           {d.reports.map((r) => (
             <li key={r.id} className="flex flex-wrap items-start gap-3 py-4">
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2"><Status s={r.status} /><span className="text-xs uppercase text-muted-foreground">{r.kind}</span><span className="text-xs text-muted-foreground">{ago(r.created_at)}</span></div>
+                <div className="flex items-center gap-2"><Status s={r.status} /><span className="text-xs uppercase text-muted-foreground">{reportKindLabel(r.kind)}</span><span className="text-xs text-muted-foreground">{agoLoc(r.created_at)}</span></div>
                 <p className="mt-1 font-medium">{r.reason}</p>
                 {r.details && <p className="text-sm text-muted-foreground">{r.details}</p>}
-                {r.admin_note && <p className="mt-1 text-xs">Note: {r.admin_note}</p>}
+                {r.admin_note && <p className="mt-1 text-xs">{tr("Note:", "ማስታወሻ:")} {r.admin_note}</p>}
               </div>
               <select value={r.status} className={input + " h-8 w-36"} onChange={async (e) => {
                 const value = e.target.value;
-                const note = value === "resolved" || e.target.value === "dismissed" ? await promptDialog("Note for the reporter (optional)") ?? "" : r.admin_note;
-                void act(() => supabase.from("reports").update({ status: value, admin_note: note.slice(0, 500) }).eq("id", r.id), "Report updated");
+                const note = value === "resolved" || e.target.value === "dismissed" ? await promptDialog(tr("Note for the reporter (optional)", "ለሪፖርት አቅራቢው የሚላክ ማስታወሻ (አማራጭ)")) ?? "" : r.admin_note;
+                void act(() => supabase.from("reports").update({ status: value, admin_note: note.slice(0, 500) }).eq("id", r.id), tr("Report updated", "ሪፖርቱ ተዘምኗል"));
               }}>
-                <option value="open">Open</option><option value="reviewing">Reviewing</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option>
+                <option value="open">{tr("Open", "ክፍት")}</option><option value="reviewing">{tr("Reviewing", "በግምገማ ላይ")}</option><option value="resolved">{tr("Resolved", "ተፈቷል")}</option><option value="dismissed">{tr("Dismissed", "ተዘግቷል")}</option>
               </select>
             </li>
           ))}
@@ -1354,16 +1377,17 @@ function ReportsTab({ d }: { d: D }) {
 
 function ReviewsTab({ d }: { d: D }) {
   const act = useAction();
+  const { tr } = useI18n();
   return (
-    <Panel title={`${d.reviews.length} reviews`}>
-      {d.reviews.length === 0 ? <Empty text="No reviews yet." /> : (
-        <Table head={["Reviewer", "Rating", "Comment", "Status", ""]}>
+    <Panel title={`${d.reviews.length} ${tr("reviews", "ግምገማዎች")}`}>
+      {d.reviews.length === 0 ? <Empty text={tr("No reviews yet.", "እስካሁን ምንም ግምገማ የለም።")} /> : (
+        <Table head={[tr("Reviewer", "ገምጋሚ"), tr("Rating", "ደረጃ"), tr("Comment", "አስተያየት"), tr("Status", "ሁኔታ"), ""]}>
           {d.reviews.map((r) => (
             <tr key={r.id}>
               <td className={td}>{r.reviewer_name}</td><td className={td}>{"★".repeat(r.rating)}</td>
               <td className={td + " max-w-sm"}>{r.comment || "—"}</td>
               <td className={td}><Status s={r.hidden ? "hidden" : "active"} /></td>
-              <td className={td}><button className={btn} onClick={() => void act(() => supabase.from("reviews").update({ hidden: !r.hidden }).eq("id", r.id), "Review updated")}>{r.hidden ? "Show" : "Hide"}</button></td>
+              <td className={td}><button className={btn} onClick={() => void act(() => supabase.from("reviews").update({ hidden: !r.hidden }).eq("id", r.id), tr("Review updated", "ግምገማው ተዘምኗል"))}>{r.hidden ? tr("Show", "አሳይ") : tr("Hide", "ደብቅ")}</button></td>
             </tr>
           ))}
         </Table>
@@ -1374,36 +1398,37 @@ function ReviewsTab({ d }: { d: D }) {
 
 function CategoriesTab() {
   const act = useAction();
+  const { tr, kindLabel, categoryLabelLoc } = useI18n();
   const { data = [] } = useQuery(q("categories", () => supabase.from("categories").select("*").order("sort")));
   const [form, setForm] = useState({ id: "", label: "", blurb: "", kind: "property" });
   return (
     <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
-      <Panel title="Categories">
-        <Table head={["Category", "Type", "Visible"]}>
+      <Panel title={tr("Categories", "ምድቦች")}>
+        <Table head={[tr("Category", "ምድብ"), tr("Type", "ዓይነት"), tr("Visible", "የሚታይ")]}>
           {data.map((c) => (
             <tr key={c.id}>
-              <td className={td}><p className="font-medium">{c.label}</p><p className="text-xs text-muted-foreground">{c.blurb}</p></td>
-              <td className={td + " capitalize"}>{c.kind}</td>
-              <td className={td}><input type="checkbox" checked={c.active} onChange={(e) => void act(() => supabase.from("categories").update({ active: e.target.checked }).eq("id", c.id), "Category updated")} aria-label="Visible" /></td>
+              <td className={td}><p className="font-medium">{categoryLabelLoc(c.id, c.label)}</p><p className="text-xs text-muted-foreground">{c.blurb}</p></td>
+              <td className={td + " capitalize"}>{kindLabel(c.kind)}</td>
+              <td className={td}><input type="checkbox" checked={c.active} onChange={(e) => void act(() => supabase.from("categories").update({ active: e.target.checked }).eq("id", c.id), tr("Category updated", "ምድቡ ተዘምኗል"))} aria-label={tr("Visible", "የሚታይ")} /></td>
             </tr>
           ))}
         </Table>
       </Panel>
-      <Panel title="Add category">
+      <Panel title={tr("Add category", "ምድብ ያክሉ")}>
         <form className="space-y-3" onSubmit={(e) => {
           e.preventDefault();
           const id = form.id.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
           if (!id || !form.label.trim()) return;
-          void act(() => supabase.from("categories").insert({ id, label: form.label.trim(), blurb: form.blurb.trim(), kind: form.kind, sort: data.length + 1 }), "Category added")
+          void act(() => supabase.from("categories").insert({ id, label: form.label.trim(), blurb: form.blurb.trim(), kind: form.kind, sort: data.length + 1 }), tr("Category added", "ምድብ ታክሏል"))
             .then((ok) => ok && setForm({ id: "", label: "", blurb: "", kind: "property" }));
         }}>
-          <input required placeholder="ID (e.g. motorbike)" value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} className={input} />
-          <input required placeholder="Label" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} className={input} />
-          <input placeholder="Short description" value={form.blurb} onChange={(e) => setForm({ ...form, blurb: e.target.value })} className={input} />
+          <input required placeholder={tr("ID (e.g. motorbike)", "መለያ (ለምሳሌ motorbike)")} value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} className={input} />
+          <input required placeholder={tr("Label", "ስም")} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} className={input} />
+          <input placeholder={tr("Short description", "አጭር መግለጫ")} value={form.blurb} onChange={(e) => setForm({ ...form, blurb: e.target.value })} className={input} />
           <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} className={input}>
-            <option value="property">Property</option><option value="vehicle">Vehicle</option><option value="equipment">Equipment</option>
+            <option value="property">{tr("Property", "ንብረት")}</option><option value="vehicle">{tr("Vehicle", "ተሽከርካሪ")}</option><option value="equipment">{tr("Equipment", "መሳሪያ")}</option>
           </select>
-          <button className={btnAccent + " h-9 w-full justify-center"}>Add category</button>
+          <button className={btnAccent + " h-9 w-full justify-center"}>{tr("Add category", "ምድብ ያክሉ")}</button>
         </form>
       </Panel>
     </div>
@@ -1412,38 +1437,40 @@ function CategoriesTab() {
 
 function SettingsTab() {
   const act = useAction();
+  const { tr } = useI18n();
   const { data } = useQuery({ queryKey: ["admin", "settings"], queryFn: async () => (await supabase.from("platform_settings").select("*").eq("id", 1).single()).data });
   if (!data) return null;
   return (
-    <Panel title="Platform settings" className="max-w-xl">
+    <Panel title={tr("Platform settings", "የመድረክ ቅንብሮች")} className="max-w-xl">
       <form className="space-y-4" onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         void act(() => supabase.from("platform_settings").update({
           commission_rate: Number(f.get("commission_rate")), premium_fee: Number(f.get("premium_fee")), support_email: String(f.get("support_email")),
-        }).eq("id", 1), "Settings saved");
+        }).eq("id", 1), tr("Settings saved", "ቅንብሮች ተቀምጠዋል"));
       }}>
-        <label className="block text-sm font-medium">Commission rate (%) — between 2 and 5
+        <label className="block text-sm font-medium">{tr("Commission rate (%) — between 2 and 5", "የኮሚሽን መጠን (%) — ከ2 እስከ 5 መካከል")}
           <input name="commission_rate" type="number" step="0.5" min={2} max={5} defaultValue={data.commission_rate} className={input + " mt-1"} /></label>
-        <label className="block text-sm font-medium">Premium listing fee (ETB)
+        <label className="block text-sm font-medium">{tr("Premium listing fee (ETB)", "የፕሪሚየም ዝርዝር ክፍያ (ብር)")}
           <input name="premium_fee" type="number" min={0} defaultValue={data.premium_fee} className={input + " mt-1"} /></label>
-        <label className="block text-sm font-medium">Support email
+        <label className="block text-sm font-medium">{tr("Support email", "የድጋፍ ኢሜይል")}
           <input name="support_email" type="email" defaultValue={data.support_email} className={input + " mt-1"} /></label>
-        <p className="text-xs text-muted-foreground">Last updated {fmtDate(data.updated_at)}</p>
-        <button className={btnAccent + " h-9"}>Save settings</button>
+        <p className="text-xs text-muted-foreground">{tr("Last updated", "መጨረሻ የተዘመነው")} {fmtDate(data.updated_at)}</p>
+        <button className={btnAccent + " h-9"}>{tr("Save settings", "ቅንብሮችን አስቀምጥ")}</button>
       </form>
     </Panel>
   );
 }
 
 function AuditTab({ d }: { d: D }) {
-  const who = (id: string | null) => d.profiles.find((p) => p.id === id)?.full_name || "System";
+  const { tr, agoLoc } = useI18n();
+  const who = (id: string | null) => d.profiles.find((p) => p.id === id)?.full_name || tr("System", "ስርዓት");
   return (
-    <Panel title="Audit log">
-      {d.audit.length === 0 ? <Empty text="No admin actions recorded yet." /> : (
-        <Table head={["When", "Who", "Action", "Target"]}>
+    <Panel title={tr("Audit log", "የኦዲት መዝገብ")}>
+      {d.audit.length === 0 ? <Empty text={tr("No admin actions recorded yet.", "እስካሁን የተመዘገበ የአስተዳዳሪ እርምጃ የለም።")} /> : (
+        <Table head={[tr("When", "መቼ"), tr("Who", "ማን"), tr("Action", "እርምጃ"), tr("Target", "ዒላማ")]}>
           {d.audit.map((a) => (
-            <tr key={a.id}><td className={td + " whitespace-nowrap text-muted-foreground"}>{ago(a.created_at)}</td><td className={td}>{who(a.actor_id)}</td><td className={td + " font-medium"}>{a.action}</td><td className={td + " text-muted-foreground"}>{a.entity} {String((a.details as Record<string, unknown>)?.["title"] ?? "")}</td></tr>
+            <tr key={a.id}><td className={td + " whitespace-nowrap text-muted-foreground"}>{agoLoc(a.created_at)}</td><td className={td}>{who(a.actor_id)}</td><td className={td + " font-medium"}>{a.action}</td><td className={td + " text-muted-foreground"}>{a.entity} {String((a.details as Record<string, unknown>)?.["title"] ?? "")}</td></tr>
           ))}
         </Table>
       )}
@@ -1455,69 +1482,70 @@ const PLAN_NAMES: Record<string, string> = { business_basic: "Business Basic", b
 
 function SubscriptionsTab({ d }: { d: D }) {
   const act = useAction();
+  const { tr, agoLoc, planLabel } = useI18n();
   const { data: subs = [] } = useQuery(q("subscriptions", () => supabase.from("subscriptions").select("*").order("created_at", { ascending: false })));
   const owners = d.profiles.filter((p) => d.roles.some((r) => r.user_id === p.id && r.role === "owner"));
-  const name = (id: string) => d.profiles.find((p) => p.id === id)?.full_name || "Owner";
+  const name = (id: string) => d.profiles.find((p) => p.id === id)?.full_name || tr("Owner", "ባለቤት");
   const billing = d.reports.filter((r) => r.reason.startsWith("Billing:") && (r.status === "open" || r.status === "reviewing"));
   const featured = d.listings.filter((l) => l.premium);
   return (
     <div className="space-y-6">
-      <Panel title={`Open billing requests (${billing.length})`}>
-        {billing.length === 0 ? <Empty text="No pending plan or featured requests." /> : (
+      <Panel title={`${tr("Open billing requests", "ክፍት የክፍያ ጥያቄዎች")} (${billing.length})`}>
+        {billing.length === 0 ? <Empty text={tr("No pending plan or featured requests.", "በመጠባበቅ ላይ ያለ የዕቅድ ወይም የተለየ ማስታወቂያ ጥያቄ የለም።")} /> : (
           <ul className="-my-2 divide-y divide-border">{billing.map((r) => {
             const listing = d.listings.find((l) => l.id === r.listing_id);
             const plan = r.reason.includes("Business Pro") ? "business_pro" : r.reason.includes("Business Basic") ? "business_basic" : null;
             return (
               <li key={r.id} className="flex flex-wrap items-center gap-2 py-3">
-                <div className="min-w-0 flex-1"><p className="text-sm font-medium">{r.reason.replace("Billing: ", "")}</p><p className="text-xs text-muted-foreground">{name(r.reporter_id)} · {ago(r.created_at)}</p></div>
+                <div className="min-w-0 flex-1"><p className="text-sm font-medium">{r.reason.replace("Billing: ", "")}</p><p className="text-xs text-muted-foreground">{name(r.reporter_id)} · {agoLoc(r.created_at)}</p></div>
                 {listing && <button className={btnAccent} onClick={() => void act(async () => {
                   const res = await supabase.from("listings").update({ premium: true }).eq("id", listing.id);
                   if (res.error) return res;
                   return supabase.from("reports").update({ status: "resolved", admin_note: "Payment confirmed — your listing is now featured." }).eq("id", r.id);
-                }, "Listing featured")}>Confirm & feature</button>}
+                }, tr("Listing featured", "ዝርዝሩ ተለይቶ ቀርቧል"))}>{tr("Confirm & feature", "አረጋግጥ እና ለይ")}</button>}
                 {plan && <button className={btnAccent} onClick={() => void act(async () => {
                   const ends = new Date(); ends.setMonth(ends.getMonth() + 1);
                   const res = await supabase.from("subscriptions").insert({ owner_id: r.reporter_id, plan, ends_at: ends.toISOString(), notes: "Activated from owner request" });
                   if (res.error) return res;
                   return supabase.from("reports").update({ status: "resolved", admin_note: `Payment confirmed — ${PLAN_NAMES[plan]} is active.` }).eq("id", r.id);
-                }, "Plan activated")}>Confirm & activate</button>}
-                <button className={btnDanger} onClick={async () => { const n = await promptDialog("Reason for declining"); if (n) void act(() => supabase.from("reports").update({ status: "dismissed", admin_note: n.slice(0, 300) }).eq("id", r.id), "Request declined"); }}>Decline</button>
+                }, tr("Plan activated", "ዕቅዱ ነቅቷል"))}>{tr("Confirm & activate", "አረጋግጥ እና አንቃ")}</button>}
+                <button className={btnDanger} onClick={async () => { const n = await promptDialog(tr("Reason for declining", "ውድቅ የተደረገበት ምክንያት")); if (n) void act(() => supabase.from("reports").update({ status: "dismissed", admin_note: n.slice(0, 300) }).eq("id", r.id), tr("Request declined", "ጥያቄው ውድቅ ተደርጓል")); }}>{tr("Decline", "ውድቅ አድርግ")}</button>
               </li>
             );
           })}</ul>
         )}
       </Panel>
-      <Panel title="Grant a business plan">
+      <Panel title={tr("Grant a business plan", "የንግድ ዕቅድ ይስጡ")}>
         <form className="grid gap-2 sm:grid-cols-[2fr_1.5fr_0.7fr_1.5fr_auto]" onSubmit={(e) => {
           e.preventDefault(); const f = new FormData(e.currentTarget);
           const months = Number(f.get("months") || 1); const ends = new Date(); ends.setMonth(ends.getMonth() + months);
-          void act(() => supabase.from("subscriptions").insert({ owner_id: String(f.get("owner")), plan: String(f.get("plan")), ends_at: ends.toISOString(), notes: String(f.get("notes") ?? "") }), "Plan activated");
+          void act(() => supabase.from("subscriptions").insert({ owner_id: String(f.get("owner")), plan: String(f.get("plan")), ends_at: ends.toISOString(), notes: String(f.get("notes") ?? "") }), tr("Plan activated", "ዕቅዱ ነቅቷል"));
         }}>
-          <select name="owner" required className={input}><option value="">Choose owner</option>{owners.map((o) => <option key={o.id} value={o.id}>{o.full_name || o.id.slice(0, 8)}</option>)}</select>
-          <select name="plan" className={input}><option value="business_basic">Business Basic</option><option value="business_pro">Business Pro</option></select>
-          <input name="months" type="number" min={1} max={24} defaultValue={1} className={input} aria-label="Months" />
-          <input name="notes" placeholder="Payment reference" className={input} />
-          <button className={btnAccent + " h-9"}>Activate</button>
+          <select name="owner" required className={input}><option value="">{tr("Choose owner", "ባለቤት ይምረጡ")}</option>{owners.map((o) => <option key={o.id} value={o.id}>{o.full_name || o.id.slice(0, 8)}</option>)}</select>
+          <select name="plan" className={input}><option value="business_basic">{planLabel("business_basic")}</option><option value="business_pro">{planLabel("business_pro")}</option></select>
+          <input name="months" type="number" min={1} max={24} defaultValue={1} className={input} aria-label={tr("Months", "ወራት")} />
+          <input name="notes" placeholder={tr("Payment reference", "የክፍያ ማጣቀሻ")} className={input} />
+          <button className={btnAccent + " h-9"}>{tr("Activate", "አንቃ")}</button>
         </form>
       </Panel>
-      <Panel title={`${subs.length} subscriptions`}>
-        {subs.length === 0 ? <Empty text="No subscriptions yet." /> : (
-          <Table head={["Owner", "Plan", "Status", "Started", "Ends", ""]}>
+      <Panel title={`${subs.length} ${tr("subscriptions", "ምዝገባዎች")}`}>
+        {subs.length === 0 ? <Empty text={tr("No subscriptions yet.", "እስካሁን ምንም ምዝገባ የለም።")} /> : (
+          <Table head={[tr("Owner", "ባለቤት"), tr("Plan", "ዕቅድ"), tr("Status", "ሁኔታ"), tr("Started", "የተጀመረበት"), tr("Ends", "የሚያበቃበት"), ""]}>
             {subs.map((s) => (
               <tr key={s.id}>
-                <td className={td}>{name(s.owner_id)}</td><td className={td + " font-medium"}>{PLAN_NAMES[s.plan] ?? s.plan}</td><td className={td}><Status s={s.status} /></td>
+                <td className={td}>{name(s.owner_id)}</td><td className={td + " font-medium"}>{planLabel(s.plan)}</td><td className={td}><Status s={s.status} /></td>
                 <td className={td}>{fmtDate(s.starts_at)}</td><td className={td}>{s.ends_at ? fmtDate(s.ends_at) : "—"}</td>
-                <td className={td}>{s.status === "active" && <button className={btnDanger} onClick={async () => { if (await confirmDialog("Cancel this plan?")) void act(() => supabase.from("subscriptions").update({ status: "cancelled" }).eq("id", s.id), "Plan cancelled"); }}>Cancel</button>}</td>
+                <td className={td}>{s.status === "active" && <button className={btnDanger} onClick={async () => { if (await confirmDialog(tr("Cancel this plan?", "ይህ ዕቅድ ይሰረዝ?"))) void act(() => supabase.from("subscriptions").update({ status: "cancelled" }).eq("id", s.id), tr("Plan cancelled", "ዕቅዱ ተሰርዟል")); }}>{tr("Cancel", "ሰርዝ")}</button>}</td>
               </tr>
             ))}
           </Table>
         )}
       </Panel>
-      <Panel title={`${featured.length} featured listings`}>
-        {featured.length === 0 ? <Empty text="No featured listings." /> : (
+      <Panel title={`${featured.length} ${tr("featured listings", "ተለይተው የቀረቡ ዝርዝሮች")}`}>
+        {featured.length === 0 ? <Empty text={tr("No featured listings.", "ተለይቶ የቀረበ ዝርዝር የለም።")} /> : (
           <ul className="-my-2 divide-y divide-border">{featured.map((l) => (
             <li key={l.id} className="flex items-center gap-2 py-2"><span className="flex-1 text-sm font-medium">{l.title}</span><span className="text-xs text-muted-foreground">{l.owner_name}</span>
-              <button className={btn} onClick={() => void act(() => supabase.from("listings").update({ premium: false }).eq("id", l.id), "Removed from featured")}>Unfeature</button></li>
+              <button className={btn} onClick={() => void act(() => supabase.from("listings").update({ premium: false }).eq("id", l.id), tr("Removed from featured", "ከተለዩት ተወግዷል"))}>{tr("Unfeature", "ከተለዩት አውጣ")}</button></li>
           ))}</ul>
         )}
       </Panel>

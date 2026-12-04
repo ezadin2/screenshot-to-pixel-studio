@@ -1,72 +1,16 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Bath, BedDouble, Calendar, Fuel, Heart, MapPin, Ruler, Settings2, UserCog, Users } from "lucide-react";
-import { categoryLabel, fallbackImage, formatETB, listingImages, unitLabel, type Listing } from "@/lib/listings";
+import { ArrowUpRight, Bath, BedDouble, Calendar, Heart, MapPin, Ruler, Settings2, UserCog, Users } from "lucide-react";
+import { categoryLabel, fallbackImage, formatETB, listingImages, type Listing } from "@/lib/listings";
 import { useFavorites } from "@/lib/favorites";
-import { VerificationBadge } from "./VerificationBadge";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-
-export function ListingCard({ l, layout = "grid" }: { l: Listing; layout?: "grid" | "list" }) {
-  const fav = useFavorites();
-  const saved = fav.has(l.id);
-  const img = listingImages(l)[0];
-  return (
-    <article
-      className={cn(
-        "group min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-card transition hover:shadow-lift",
-        layout === "list" && "sm:grid sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)]",
-      )}
-    >
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        <img src={img} onError={(e) => { const fb = fallbackImage(l.kind); if (e.currentTarget.src !== new URL(fb, window.location.href).href) e.currentTarget.src = fb; }} alt={l.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-        <VerificationBadge status={l.owner_verified ? "verified" : "not_verified"} className="absolute left-3 top-3 shadow-card" />
-        <span className="absolute left-3 top-11 rounded-full bg-card/90 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{categoryLabel(l.category)}</span>
-        <Button
-          variant="secondary"
-          size="icon"
-          onClick={() => fav.toggle(l.id)}
-          aria-label={saved ? "Remove from saved" : "Save"}
-          aria-pressed={saved}
-          title={saved ? "Remove from saved" : "Save rental"}
-          className="absolute right-3 top-3 h-11 w-11 rounded-full bg-card/90 shadow-card"
-        >
-          <Heart className={cn("h-4 w-4", saved ? "fill-accent text-accent" : "text-foreground")} />
-        </Button>
-      </div>
-      <div className="flex min-w-0 flex-col gap-3 p-4">
-        <p className="font-display text-lg font-bold">{formatETB(l.price)}<span className="text-xs font-medium text-muted-foreground"> /{unitLabel(l.price_unit)}</span></p>
-        <h3 className="line-clamp-1 font-semibold">{l.title}</h3>
-        <p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{l.neighborhood}, {l.city}</p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          {l.kind === "property" && (
-            <>
-              {l.bedrooms > 0 && <span className="flex items-center gap-1"><BedDouble className="h-4 w-4" />{l.bedrooms}</span>}
-              <span className="flex items-center gap-1"><Bath className="h-4 w-4" />{l.bathrooms}</span>
-              {l.size_sqm && <span className="flex items-center gap-1"><Ruler className="h-4 w-4" />{l.size_sqm} m²</span>}
-            </>
-          )}
-          {l.kind === "vehicle" && (
-            <>
-              {l.year && <span className="flex items-center gap-1"><Calendar className="h-4 w-4" />{l.year}</span>}
-              {l.transmission && <span className="flex items-center gap-1 capitalize"><Settings2 className="h-4 w-4" />{l.transmission}</span>}
-              {l.seats && <span className="flex items-center gap-1"><Users className="h-4 w-4" />{l.seats}</span>}
-              {l.fuel && <span className="flex items-center gap-1 capitalize"><Fuel className="h-4 w-4" />{l.fuel}</span>}
-            </>
-          )}
-          {l.kind === "equipment" && (
-            <>
-              {l.make && <span>{l.make} {l.model}</span>}
-              {l.condition && <span className="capitalize">{l.condition}</span>}
-              {l.with_operator && <span className="flex items-center gap-1"><UserCog className="h-4 w-4" />Operator</span>}
-            </>
-          )}
-        </div>
-        <div className="mt-auto border-t border-border pt-3">
-          <Button asChild variant="accent" className="h-11 w-full px-3">
-            <Link to="/rentals/$id" params={{ id: l.id }} aria-label={`View details for ${l.title}`}>View details<ArrowRight /></Link>
-          </Button>
-        </div>
-      </div>
-    </article>
-  );
+import { IdentityVerifiedBadge } from "./IdentityVerifiedBadge";
+export function ListingCard({l,layout="grid"}:{l:Listing;layout?:"grid"|"list"}){
+ const fav=useFavorites();const {tr,categoryLabelLoc}=useI18n();const saved=fav.has(l.id);
+ return <article className={cn("rental-card group flex min-w-0 flex-col",layout==="list"&&"sm:grid sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)]")}>
+ <div className="relative overflow-hidden bg-muted"><Link to="/rentals/$id" params={{id:l.id}} aria-label={l.title}><img className="rental-photo transition-transform duration-500 group-hover:scale-[1.025]" src={listingImages(l)[0]} alt={l.title} loading="lazy" referrerPolicy="no-referrer" onError={e=>{const fb=fallbackImage(l.kind);if(e.currentTarget.src!==fb)e.currentTarget.src=fb;}}/></Link>{l.premium&&<span className="absolute left-3 top-3 rounded bg-card/95 px-2.5 py-1.5 text-[9px] font-semibold text-primary">{tr("FEATURED","ተለይቶ የቀረበ")}</span>}<Button variant="secondary" size="icon" aria-label={saved?tr("Remove from saved","ከተቀመጡ አስወግድ"):tr("Save","አስቀምጥ")} title={saved?"Remove from saved":"Save rental"} aria-pressed={saved} onClick={()=>void fav.toggle(l.id)} className="absolute right-3 top-3 size-8 rounded-full bg-card/95 shadow-sm"><Heart size={15} strokeWidth={1.6} className={saved?"fill-accent text-accent":"text-foreground"}/></Button></div>
+ <div className="rental-body flex min-w-0 flex-1 flex-col"><div className="flex items-center justify-between gap-2"><p className="text-[10px] font-medium text-muted-foreground">{categoryLabelLoc(l.category,categoryLabel(l.category))}</p>{l.owner_verified&&<IdentityVerifiedBadge verified variant="subtle" size="sm"/>}</div><h3 className="mt-2 line-clamp-1 text-sm font-semibold"><Link to="/rentals/$id" params={{id:l.id}} className="hover:text-accent">{l.title}</Link></h3><p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground"><MapPin size={12}/><span className="truncate">{l.neighborhood}, {l.city}</span></p>
+ <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[10px] text-muted-foreground">{l.kind==="property"?<><span className="flex items-center gap-1"><BedDouble size={13}/>{l.bedrooms} {tr("beds","መኝታዎች")}</span><span className="flex items-center gap-1"><Bath size={13}/>{l.bathrooms} {tr("baths","መታጠቢያዎች")}</span>{l.size_sqm&&<span className="flex items-center gap-1"><Ruler size={13}/>{l.size_sqm} m²</span>}</>:l.kind==="vehicle"?<>{l.year&&<span className="flex items-center gap-1"><Calendar size={13}/>{l.year}</span>}{l.transmission&&<span className="flex items-center gap-1 capitalize"><Settings2 size={13}/>{l.transmission}</span>}{l.seats&&<span className="flex items-center gap-1"><Users size={13}/>{l.seats}</span>}</>:<>{l.make&&<span>{l.make} {l.model}</span>}{l.with_operator&&<span className="flex items-center gap-1"><UserCog size={13}/>{tr("Operator included","ከኦፕሬተር ጋር")}</span>}</>}</div>
+ <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-4"><p className="min-w-0"><span className="rental-price tabular-price">{formatETB(l.price)}</span><span className="ml-1 text-[10px] text-muted-foreground">/ {l.price_unit==="month"?tr("mo","ወር"):tr("day","ቀን")}</span></p><Link to="/rentals/$id" params={{id:l.id}} aria-label={`View details for ${l.title}`} title="View details" className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"><ArrowUpRight size={15}/></Link></div><p className="mt-2 flex items-center gap-1 text-[9px] text-muted-foreground"><span className={cn("size-1.5 rounded-full",l.available?"bg-accent":"bg-warning")}/>{l.available?tr("Available to rent","ለኪራይ ዝግጁ"):tr("Currently unavailable","አሁን አይገኝም")}</p></div></article>;
 }

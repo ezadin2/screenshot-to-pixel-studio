@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { KeyRound, X, Copy, Check, ShieldCheck, AlertCircle } from "lucide-react";
+import { useState, useEffect } from "react";
 import { api } from "@/lib/api-client";
+import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
-import { btn } from "./parts";
+import { btn, btnAccent } from "./parts";
 
 export interface PasscodeModalProps {
   bookingId: string;
@@ -10,6 +10,7 @@ export interface PasscodeModalProps {
 }
 
 export function PasscodeModal({ bookingId, onClose }: PasscodeModalProps) {
+  const { tr } = useI18n();
   const [passcode, setPasscode] = useState<string | null>(null);
   const [attemptsLeft, setAttemptsLeft] = useState<number>(5);
   const [loading, setLoading] = useState(true);
@@ -26,83 +27,104 @@ export function PasscodeModal({ bookingId, onClose }: PasscodeModalProps) {
           setAttemptsLeft(res.attempts_left);
         }
       } catch (err: any) {
-        toast.error(err?.message || "Failed to load check-in passcode");
+        toast.error(err?.message || tr("Failed to load check-in passcode", "የመረከቢያ ሚስጥር ቁጥርን መጫን አልተቻለም"));
       } finally {
         if (mounted) setLoading(false);
       }
     }
-    load();
+    void load();
     return () => {
       mounted = false;
     };
-  }, [bookingId]);
+  }, [bookingId, tr]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
 
   const copyCode = () => {
     if (!passcode) return;
-    navigator.clipboard.writeText(passcode);
+    void navigator.clipboard.writeText(passcode);
     setCopied(true);
-    toast.success("Passcode copied to clipboard");
+    toast.success(tr("Passcode copied to clipboard", "ሚስጥር ቁጥሩ ተቀድቷል"));
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in-50 zoom-in-95">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15 text-accent">
-              <KeyRound className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="font-bold text-sm">Physical Check-in Passcode</h3>
-              <p className="text-[11px] text-muted-foreground">Rental Security Verification</p>
-            </div>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 backdrop-blur-xs sm:items-center sm:p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={tr("Physical Check-in Passcode", "የአካል ርክክብ ሚስጥር ቁጥር")}
+    >
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-lift">
+        <div className="flex items-start justify-between gap-3 border-b border-border pb-3.5">
+          <div>
+            <p className="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+              {tr("Handover security", "የርክክብ ደህንነት")}
+            </p>
+            <h3 className="mt-0.5 font-display text-base font-bold text-foreground">
+              {tr("Physical Check-in Passcode", "የአካል ርክክብ ሚስጥር ቁጥር")}
+            </h3>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted">
-            <X className="h-4 w-4" />
+          <button type="button" onClick={onClose} aria-label={tr("Close modal", "መስኮቱን ዝጋ")} className={btn}>
+            {tr("Close", "ዝጋ")}
           </button>
         </div>
 
         <div className="mt-5 text-center">
           {loading ? (
-            <div className="py-8 text-xs text-muted-foreground">Decrypting secure passcode…</div>
+            <div className="py-8 text-xs text-muted-foreground">{tr("Decrypting secure passcode...", "ደህንነቱ የተጠበቀ ሚስጥር ቁጥር በመጫን ላይ...")}</div>
           ) : passcode ? (
             <div className="space-y-4">
-              <div className="rounded-2xl border-2 border-accent/30 bg-accent/5 p-5">
-                <span className="block text-3xl font-mono font-extrabold tracking-widest text-accent">
+              <div className="rounded-2xl border border-accent/30 bg-accent-soft/45 p-5">
+                <p className="font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                  {tr("6-digit handover code", "ባለ 6-አሃዝ የርክክብ ኮድ")}
+                </p>
+                <span className="mt-2 block font-mono text-3xl font-extrabold tracking-[0.2em] text-accent tabular-price">
                   {passcode.slice(0, 3)} {passcode.slice(3)}
                 </span>
-                <button
-                  onClick={copyCode}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1 text-xs font-semibold text-foreground hover:bg-muted"
-                >
-                  {copied ? "Copied" : "Copy Code"}
+                <button type="button" onClick={copyCode} className={btnAccent + " mt-4"}>
+                  {copied ? tr("Copied to clipboard", "ተቀድቷል") : tr("Copy passcode", "ሚስጥር ቁጥር ቅዳ")}
                 </button>
               </div>
 
-              <div className="rounded-xl border border-border bg-muted/40 p-3 text-left text-xs space-y-1.5">
-                <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                  <ShieldCheck className="h-4 w-4 text-emerald-500" />
-                  How to use this code:
-                </div>
-                <p className="text-muted-foreground leading-relaxed text-[11px]">
-                  Provide this 6-digit code in person to the asset owner when you meet for physical inspection.
-                  The owner will enter this code to verify your identity and activate the rental.
+              <div className="space-y-2 rounded-xl border border-border bg-muted/35 p-3.5 text-left text-xs">
+                <p className="font-semibold text-foreground">{tr("How to use this code", "ይህን ኮድ እንዴት እንደሚጠቀሙ")}</p>
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  {tr(
+                    "Share this 6-digit code in person with the owner when you meet for physical inspection. The owner enters this code to confirm handover and activate your rental agreement.",
+                    "ለአካላዊ ፍተሻ ሲገናኙ ይህን ባለ 6-አሃዝ ኮድ በአካል ለባለቤቱ ያካፍሉ። ባለቤቱ ርክክቡን ለማረጋገጥ እና የኪራይ ውልዎን ለማስጀመር ይህን ኮድ ያስገባል።",
+                  )}
                 </p>
-                <div className="flex items-center gap-1 text-[10px] text-muted-foreground pt-1 border-t border-border">
-                  <AlertCircle className="h-3 w-3 text-amber-500" />
-                  Remaining verification attempts: <strong>{attemptsLeft} / 5</strong>
-                </div>
+                <p className="border-t border-border pt-2 font-mono text-[11px] text-muted-foreground tabular-price">
+                  {tr("Remaining verification attempts:", "የቀሩ የማረጋገጫ ሙከራዎች:")}{" "}
+                  <strong className="text-foreground">{attemptsLeft} / 5</strong>
+                </p>
               </div>
             </div>
           ) : (
-            <div className="py-6 text-xs text-destructive">Could not load passcode. Please try again.</div>
+            <div className="py-6 text-xs text-destructive">
+              {tr("Could not load passcode. Please try again.", "ሚስጥር ቁጥሩን መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ።")}
+            </div>
           )}
         </div>
 
         <div className="mt-5 flex justify-end">
-          <button onClick={onClose} className={btn + " w-full font-semibold"}>
-            Done
+          <button type="button" onClick={onClose} className={btn + " w-full font-semibold"}>
+            {tr("Done", "ተጠናቅቋል")}
           </button>
         </div>
       </div>

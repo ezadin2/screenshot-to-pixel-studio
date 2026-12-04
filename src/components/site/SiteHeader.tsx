@@ -1,118 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { LayoutDashboard, LogOut, Menu, ShieldCheck, X } from "lucide-react";
-import { useAuth } from "@/lib/auth";
+import { ArrowUpRight, ChevronDown, Globe2, House, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-
-const NAV = [
-  { to: "/rentals", label: "Find Rentals" },
-  { to: "/categories", label: "Categories" },
-  { to: "/how-it-works", label: "How It Works" },
-  { to: "/verify", label: "Verify Identity" },
-  { to: "/safety", label: "Safety" },
-] as const;
-
-export function Logo() {
-  return (
-    <Link to="/" className="flex items-center gap-2 shrink-0 rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="FaydaRent home" title="Go to homepage">
-      <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground">
-        <ShieldCheck className="h-5 w-5 text-accent" />
-      </span>
-      <span className="font-display text-lg font-bold tracking-tight text-primary">
-        Fayda<span className="text-accent">Rent</span>
-      </span>
-    </Link>
-  );
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+const NAV = [{to:"/rentals",en:"Find a rental",am:"ኪራይ ፈልግ"},{to:"/categories",en:"Explore categories",am:"ምድቦችን ያስሱ"},{to:"/how-it-works",en:"How it works",am:"አሰራሩ"}] as const;
+export function LanguageSwitchButton({compact=false}:{compact?:boolean}) {
+ const {lang,setLang}=useI18n();
+ return <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="sm" aria-label="Language" className={compact?"px-2":"px-3"}><Globe2 size={15}/>{lang==="en"?"EN":"አማ"}<ChevronDown size={12}/></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={()=>setLang("en")}>English</DropdownMenuItem><DropdownMenuItem onSelect={()=>setLang("am")}>አማርኛ</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
 }
-
-function AuthButtons({ onDone }: { onDone?: () => void }) {
-  const { session, name, role, verified, signOut } = useAuth();
-  if (session)
-    return (
-      <>
-        {!verified ? (
-          <Button asChild variant="outline" size="sm" className="border-amber-500/50 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20">
-            <Link to="/verify" onClick={onDone}>
-              <ShieldCheck className="mr-1 h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-              Verify Fayda
-            </Link>
-          </Button>
-        ) : (
-          <Button asChild variant="ghost" size="sm" className="text-emerald-600 dark:text-emerald-400">
-            <Link to="/verify" onClick={onDone}>
-              <ShieldCheck className="mr-1 h-3.5 w-3.5 text-emerald-500" />
-              Verified
-            </Link>
-          </Button>
-        )}
-        <Button asChild variant="outline" size="sm"><Link to="/dashboard" onClick={onDone}><LayoutDashboard />{name ? name.split(" ")[0] : "Dashboard"}{role && <span className="ml-1 rounded bg-accent-soft px-1.5 text-[10px] font-bold uppercase text-accent">{role}</span>}</Link></Button>
-        <Button variant="ghost" size="sm" onClick={() => { void signOut(); onDone?.(); }} aria-label="Sign out"><LogOut /></Button>
-      </>
-    );
-  return (
-    <>
-      <Button asChild variant="ghost" size="sm"><Link to="/signin" onClick={onDone}>Sign in</Link></Button>
-      <Button asChild variant="outline" size="sm"><Link to="/signin" search={{ mode: "signup" }} onClick={onDone}>Create account</Link></Button>
-    </>
-  );
-}
-
-export function SiteHeader() {
-  const [open, setOpen] = useState(false);
-  const { role } = useAuth();
-  const canList = !role || role === "owner";
-  return (
-    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
-      <div className="container-page flex h-16 items-center justify-between gap-4">
-        <Logo />
-        <nav className="hidden lg:flex items-center gap-1" aria-label="Main">
-          {NAV.map((n) => (
-            <Link
-              key={n.to}
-              to={n.to}
-              activeOptions={{ exact: false }}
-              className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-              activeProps={{ className: "text-foreground" }}
-            >
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="hidden lg:flex items-center gap-2">
-          <AuthButtons />
-          {canList && (
-            <Button asChild variant="accent" size="sm">
-              <Link to={role === "owner" ? "/owner" : "/list-property"} search={role === "owner" ? { tab: "new" } : {}}>
-                List an item
-              </Link>
-            </Button>
-          )}
-        </div>
-        <button className="lg:hidden p-2" onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open}>
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
-      </div>
-      {open && (
-        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-card lg:hidden">
-          <nav className="container-page flex flex-col py-3" aria-label="Mobile">
-            {NAV.map((n) => (
-              <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="py-2.5 text-sm font-medium">
-                {n.label}
-              </Link>
-            ))}
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <AuthButtons onDone={() => setOpen(false)} />
-              {canList && (
-                <Button asChild variant="accent" className="col-span-2">
-                  <Link to={role === "owner" ? "/owner" : "/list-property"} search={role === "owner" ? { tab: "new" } : {}} onClick={() => setOpen(false)}>
-                    List an item
-                  </Link>
-                </Button>
-              )}
-            </div>
-          </nav>
-        </div>
-      )}
-    </header>
-  );
+export function Logo(){return <Link to="/" aria-label="FaydaRent home" className="inline-flex shrink-0 items-center gap-2.5"><span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground"><House size={22} strokeWidth={1.6}/></span><span className="font-display text-xl font-bold text-primary">FaydaRent<span className="text-champagne">.</span></span></Link>;}
+export function SiteHeader(){
+ const [open,setOpen]=useState(false);const {session,name,role,signOut}=useAuth();const {tr}=useI18n();const canList=!role||role==="owner";
+ return <header className="sticky top-0 z-40 border-b border-border bg-card"><div className="container-page flex h-20 items-center justify-between gap-5"><Logo/><nav className="hidden items-center gap-7 lg:flex" aria-label="Main">{NAV.map(n=><Link key={n.to} to={n.to} className="py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-accent" activeProps={{className:"text-primary font-semibold"}}>{tr(n.en,n.am)}</Link>)}<DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="px-0 text-muted-foreground">{tr("Trust & safety","እምነት እና ደህንነት")}<ChevronDown/></Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem asChild><Link to="/safety">{tr("Safety","ደህንነት")}</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/verify">{tr("Verify identity","ማንነት ያረጋግጡ")}</Link></DropdownMenuItem></DropdownMenuContent></DropdownMenu></nav><div className="flex items-center gap-3"><LanguageSwitchButton compact/><div className="hidden items-center gap-4 lg:flex">{session?<><Button asChild variant="ghost" size="sm"><Link to="/dashboard"><LayoutDashboard/>{name?.split(" ")[0]||tr("Dashboard","ዳሽቦርድ")}</Link></Button><Button variant="ghost" size="icon" aria-label="Sign out" title="Sign out" onClick={()=>void signOut()}><LogOut/></Button></>:<Button asChild variant="ghost" size="sm"><Link to="/signin">{tr("Sign in","ግባ")}</Link></Button>}{canList&&<Button asChild variant="accent" size="sm"><Link to={role==="owner"?"/owner":"/list-property"} search={role==="owner"?{tab:"new"}:{}}>{tr("List your rental","ኪራይዎን ያውጡ")}<ArrowUpRight/></Link></Button>}</div><Button variant="ghost" size="icon" className="lg:hidden" onClick={()=>setOpen(!open)} aria-label="Toggle menu" aria-expanded={open}>{open?<X/>:<Menu/>}</Button></div></div>{open&&<nav aria-label="Mobile" className="container-page max-h-[calc(100dvh-5rem)] overflow-auto border-t border-border py-4 lg:hidden">{[...NAV,{to:"/safety" as const,en:"Safety",am:"ደህንነት"},{to:"/verify" as const,en:"Verify identity",am:"ማንነት ያረጋግጡ"}].map(n=><Link key={n.to} to={n.to} onClick={()=>setOpen(false)} className="block border-b border-border py-3 text-sm">{tr(n.en,n.am)}</Link>)}<div className="mt-4 flex flex-wrap gap-3">{session?<><Button asChild variant="outline"><Link to="/dashboard" onClick={()=>setOpen(false)}>{tr("Dashboard","ዳሽቦርድ")}</Link></Button><Button variant="ghost" onClick={()=>void signOut()}><LogOut/>{tr("Sign out","ውጣ")}</Button></>:<Button asChild variant="outline"><Link to="/signin" onClick={()=>setOpen(false)}>{tr("Sign in","ግባ")}</Link></Button>}{canList&&<Button asChild variant="accent"><Link to="/list-property" onClick={()=>setOpen(false)}>{tr("List your rental","ኪራይዎን ያውጡ")}<ArrowUpRight/></Link></Button>}</div></nav>}</header>;
 }

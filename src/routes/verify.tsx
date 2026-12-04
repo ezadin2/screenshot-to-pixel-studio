@@ -117,12 +117,12 @@ function VerifyPage() {
         intro="Anchor your FaydaRent account to your Ethiopian National ID via eSignet to unlock rental requests and listing publication."
       />
 
-      <div className="container-page mt-10 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
-        <section className="rounded-xl border border-border bg-card p-6 shadow-card">
-          <div className="flex items-center justify-between border-b border-border pb-4">
+      <div className="container-page mt-12 grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] [&>*]:min-w-0">
+        <section className="rounded-xl border border-border bg-card p-5 shadow-card sm:p-7">
+          <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
             <div>
               <h2 className="text-lg font-bold">Verification Status</h2>
-              <p className="text-xs text-muted-foreground">Official VeriFayda 2.0 / eSignet Integration</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Official VeriFayda 2.0 / eSignet Integration</p>
             </div>
             {loading ? (
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -132,14 +132,14 @@ function VerifyPage() {
           </div>
 
           {search.status === "success" && (
-            <div className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-400">
+            <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-accent/25 bg-accent-soft p-3.5 text-sm text-accent">
               <CheckCircle2 className="h-5 w-5 shrink-0" />
               <span>Identity successfully verified! Your account is now fully activated for rentals and listings.</span>
             </div>
           )}
 
           {errorMsg && (
-            <div className="mt-4 flex items-start gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+            <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-destructive/25 bg-destructive/10 p-3.5 text-sm text-destructive">
               <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />
               <div>
                 <p className="font-semibold">Verification Notice</p>
@@ -150,9 +150,9 @@ function VerifyPage() {
 
           {status === "verified" ? (
             <div className="mt-6 space-y-4">
-              <div className="rounded-lg border border-border bg-muted/30 p-4">
+              <div className="rounded-xl border border-border bg-muted/40 p-4">
                 <div className="flex items-center gap-3">
-                  <ShieldCheck className="h-8 w-8 text-emerald-500" />
+                  <ShieldCheck className="h-8 w-8 text-accent" />
                   <div>
                     <h3 className="font-bold text-foreground">Verified Citizen Identity</h3>
                     {legalName && (
@@ -161,14 +161,14 @@ function VerifyPage() {
                       </p>
                     )}
                     {verifiedAt && (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-muted-foreground tabular-price">
                         Verified on: {new Date(verifiedAt).toLocaleDateString()}
                       </p>
                     )}
                   </div>
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 Your account holds verified status. You can now submit binding rental requests and publish asset listings across Ethiopia.
               </p>
               <div className="flex gap-3 pt-2">
@@ -178,23 +178,23 @@ function VerifyPage() {
               </div>
             </div>
           ) : (
-            <div className="mt-6 space-y-4">
-              <ol className="space-y-3 text-sm text-muted-foreground">
-                <li className="flex gap-2">
-                  <span className="font-bold text-foreground">1.</span>
+            <div className="mt-6 space-y-5">
+              <ol className="space-y-3 text-sm leading-relaxed text-muted-foreground">
+                <li className="flex gap-3">
+                  <span className="font-mono text-xs font-bold text-accent pt-0.5">01.</span>
                   <span>Click below to be redirected to the official VeriFayda eSignet portal.</span>
                 </li>
-                <li className="flex gap-2">
-                  <span className="font-bold text-foreground">2.</span>
+                <li className="flex gap-3">
+                  <span className="font-mono text-xs font-bold text-accent pt-0.5">02.</span>
                   <span>Authenticate using your Fayda National ID number and SMS OTP or Biometrics.</span>
                 </li>
-                <li className="flex gap-2">
-                  <span className="font-bold text-foreground">3.</span>
+                <li className="flex gap-3">
+                  <span className="font-mono text-xs font-bold text-accent pt-0.5">03.</span>
                   <span>Fayda securely returns a verified status to FaydaRent without exposing sensitive tokens.</span>
                 </li>
               </ol>
 
-              <div className="pt-4">
+              <div className="pt-2">
                 <Button
                   variant="accent"
                   size="lg"
@@ -217,11 +217,11 @@ function VerifyPage() {
           )}
         </section>
 
-        <aside className="rounded-xl border border-border bg-card p-6">
-          <h2 className="flex items-center gap-2 font-bold">
+        <aside className="self-start rounded-xl border border-border bg-card p-7 shadow-card">
+          <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
             <Lock className="h-4 w-4 text-accent" /> Privacy & Security Commitment
           </h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+          <ul className="mt-4 list-disc space-y-2.5 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-accent">
             <li>We <strong>never</strong> store your raw National Identification Number (FIN/FAN) or biometric data.</li>
             <li>We <strong>never</strong> ask for your Telebirr PIN, bank credentials, or Fayda OTP on this platform.</li>
             <li>Identity verification is cryptographically linked to your account using privacy-preserving hashes.</li>

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
-import { MessageSquare, Send, ShieldAlert, X, AlertCircle, Loader2 } from "lucide-react";
 import { api } from "@/lib/api-client";
+import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
-import { ago } from "./parts";
+import { ago, btn } from "./parts";
 
 export type ChatViewer = "owner" | "renter" | "admin";
 
@@ -17,20 +17,22 @@ export interface BookingChatModalProps {
 }
 
 const ROLE_STYLE: Record<string, string> = {
-  owner: "bg-primary/10 text-primary",
-  renter: "bg-accent/15 text-accent",
-  admin: "bg-muted text-muted-foreground",
+  owner: "border border-primary/20 bg-primary/10 text-primary",
+  renter: "border border-accent/25 bg-accent-soft text-accent",
+  admin: "border border-border bg-muted text-muted-foreground",
 };
 
 export function BookingChatModal({
   bookingId,
-  listingTitle = "Rental Handover & Logistics",
+  listingTitle,
   onClose,
   currentUserId,
   isOwner,
   viewer: viewerProp,
 }: BookingChatModalProps) {
+  const { tr } = useI18n();
   const viewer: ChatViewer = viewerProp ?? (isOwner ? "owner" : "renter");
+  const resolvedTitle = listingTitle ?? tr("Rental Handover & Logistics", "የኪራይ ርክክብ እና ሎጂስቲክስ");
   const [messages, setMessages] = useState<any[]>([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
@@ -44,31 +46,44 @@ export function BookingChatModal({
     const fetchMessages = async () => {
       try {
         const data = await api.getBookingMessages(bookingId);
-        if (alive) { setMessages(Array.isArray(data) ? data : []); errorShown.current = false; }
+        if (alive) {
+          setMessages(Array.isArray(data) ? data : []);
+          errorShown.current = false;
+        }
       } catch (err: any) {
-        if (alive && !errorShown.current) { toast.error(err?.message || "Couldn't load messages"); errorShown.current = true; }
+        if (alive && !errorShown.current) {
+          toast.error(err?.message || tr("Couldn't load messages", "መልዕክቶችን መጫን አልተቻለም"));
+          errorShown.current = true;
+        }
       } finally {
         if (alive) setLoading(false);
       }
     };
     void fetchMessages();
     const interval = setInterval(() => void fetchMessages(), 5000);
-    return () => { alive = false; clearInterval(interval); };
-  }, [bookingId]);
+    return () => {
+      alive = false;
+      clearInterval(interval);
+    };
+  }, [bookingId, tr]);
 
-  // Scroll only inside the thread, never the page behind.
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages.length]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (viewer !== "admin") inputRef.current?.focus();
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
   }, [onClose, viewer]);
 
   const send = async () => {
@@ -79,18 +94,26 @@ export function BookingChatModal({
       const sent = await api.sendBookingMessage(bookingId, body);
       setMessages((prev) => [...prev, sent]);
       setText("");
-      if (sent?.has_masked_pii) toast.info("Phone/email details were masked for your safety.");
+      if (sent?.has_masked_pii) {
+        toast.info(tr("Phone/email details were masked for your safety.", "ለደህንነትዎ ሲባል የስልክ እና የኢሜይል መረጃዎች ተደብቀዋል።"));
+      }
     } catch (err: any) {
-      toast.error(err?.message || "Couldn't send message");
+      toast.error(err?.message || tr("Couldn't send message", "መልዕክቱን መላክ አልተቻለም"));
     } finally {
       setSending(false);
       inputRef.current?.focus();
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); void send(); };
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void send();
+  };
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); }
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      void send();
+    }
   };
 
   const isMine = (m: any) => {
@@ -99,58 +122,69 @@ export function BookingChatModal({
     return m.sender_role === viewer;
   };
 
+  const roleName = (role: string) => {
+    if (role === "owner") return tr("Owner", "ባለቤት");
+    if (role === "renter") return tr("Renter", "ተከራይ");
+    if (role === "admin") return tr("Admin", "አስተዳዳሪ");
+    return role;
+  };
+
   const subtitle =
-    viewer === "admin" ? "Monitoring owner ↔ renter conversation" :
-    viewer === "owner" ? "Chat with your renter" : "Chat with the owner";
+    viewer === "admin"
+      ? tr("Monitoring owner and renter conversation", "የባለቤት እና የተከራይ ውይይት ክትትል")
+      : viewer === "owner"
+        ? tr("Coordinate handover with your renter", "ከተከራይዎ ጋር ርክክብን ያቀናጁ")
+        : tr("Coordinate handover with the owner", "ከባለቤቱ ጋር ርክክብን ያቀናጁ");
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-xs sm:items-center sm:p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       role="dialog"
       aria-modal="true"
-      aria-label={`Chat: ${listingTitle}`}
+      aria-label={`${tr("Chat", "ውይይት")}: ${resolvedTitle}`}
     >
-      <div className="flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-card shadow-2xl sm:h-[min(640px,calc(100dvh-2rem))] sm:max-w-xl sm:rounded-2xl sm:border sm:border-border">
-        {/* Header */}
-        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3 sm:px-5">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-              <MessageSquare className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="truncate text-sm font-semibold leading-tight sm:text-base">{listingTitle}</h3>
-              <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
-            </div>
+      <div className="flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-card shadow-lift sm:h-[min(640px,calc(100dvh-2rem))] sm:max-w-xl sm:rounded-2xl sm:border sm:border-border">
+        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3.5 sm:px-5">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+              {tr("Handover chat", "የርክክብ ውይይት")}
+            </p>
+            <h3 className="mt-0.5 truncate font-display text-sm font-bold leading-tight text-foreground sm:text-base">
+              {resolvedTitle}
+            </h3>
+            <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close chat"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-5 w-5" />
+          <button type="button" onClick={onClose} aria-label={tr("Close chat", "ውይይቱን ዝጋ")} className={btn}>
+            {tr("Close", "ዝጋ")}
           </button>
         </div>
 
-        {/* Safety notice */}
-        <div className="flex shrink-0 items-start gap-2 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2 text-xs leading-snug text-amber-800 dark:text-amber-300">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <span className="min-w-0">Keep all discussion here. Phone numbers and emails are hidden automatically to protect both sides.</span>
+        <div className="shrink-0 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2.5 text-xs leading-snug text-amber-900 dark:text-amber-200 sm:px-5">
+          <span className="font-semibold">{tr("Privacy protection:", "የግላዊነት ጥበቃ:")}</span>{" "}
+          {tr(
+            "Keep all coordination inside FaydaRent. Phone numbers and emails are masked automatically.",
+            "ሁሉንም ግንኙነቶች በፋይዳሬንት ውስጥ ያድርጉ። ስልክ ቁጥሮች እና ኢሜይሎች በራስ-ሰር ይደበቃሉ።",
+          )}
         </div>
 
-        {/* Thread */}
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background/40 px-3 py-4 sm:px-5">
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/25 px-4 py-4 sm:px-5">
           {loading ? (
-            <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading conversation…
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+              {tr("Loading conversation...", "ውይይቱ በመጫን ላይ...")}
             </div>
           ) : messages.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center p-6 text-center text-muted-foreground">
-              <MessageSquare className="mb-3 h-10 w-10 text-muted-foreground/40" />
-              <p className="text-sm font-medium text-foreground">No messages yet</p>
-              <p className="mt-1 max-w-xs text-xs">
-                {viewer === "admin" ? "The owner and renter haven't messaged each other yet." : "Coordinate pickup, location and key exchange here."}
+            <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/60 p-6 text-center text-muted-foreground">
+              <p className="font-display text-sm font-semibold text-foreground">{tr("No messages yet", "ገና ምንም መልዕክት የለም")}</p>
+              <p className="mt-1 max-w-xs text-xs leading-relaxed">
+                {viewer === "admin"
+                  ? tr("The owner and renter have not exchanged messages yet.", "ባለቤቱ እና ተከራዩ ገና መልዕክት አልተለዋወጡም።")
+                  : tr(
+                      "Coordinate check-in time, meeting point, and key or asset handover here.",
+                      "የመረከቢያ ሰዓት፣ የመገናኛ ቦታ እና የቁልፍ ወይም የንብረት ርክክብን እዚህ ያቀናጁ።",
+                    )}
               </p>
             </div>
           ) : (
@@ -160,24 +194,24 @@ export function BookingChatModal({
                 const role = String(m.sender_role || "user");
                 return (
                   <li key={m.id} className={`flex min-w-0 flex-col ${mine ? "items-end" : "items-start"}`}>
-                    <div className="mb-1 flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground">
-                      <span className={`rounded-full px-2 py-0.5 font-semibold capitalize ${ROLE_STYLE[role] ?? ROLE_STYLE["admin"]}`}>
-                        {mine ? "You" : role}
+                    <div className="mb-1 flex items-center gap-2 px-1 text-[11px] text-muted-foreground">
+                      <span className={`rounded-md px-2 py-0.5 font-semibold capitalize ${ROLE_STYLE[role] ?? ROLE_STYLE["admin"]}`}>
+                        {mine ? tr("You", "እርስዎ") : roleName(role)}
                       </span>
-                      <span>{ago(m.created_at)}</span>
+                      <span className="font-mono">{ago(m.created_at)}</span>
                     </div>
                     <div
-                      className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm leading-relaxed [overflow-wrap:anywhere] sm:max-w-[75%] ${
+                      className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere] sm:max-w-[75%] ${
                         mine
-                          ? "rounded-br-sm bg-accent text-accent-foreground"
-                          : "rounded-bl-sm border border-border bg-card text-foreground"
+                          ? "rounded-br-sm bg-primary text-primary-foreground"
+                          : "rounded-bl-sm border border-border bg-card text-foreground shadow-xs"
                       }`}
                     >
                       {m.message}
                     </div>
                     {m.has_masked_pii && (
-                      <span className="mt-1 flex items-center gap-1 px-1 text-[11px] text-amber-700 dark:text-amber-400">
-                        Contact details hidden
+                      <span className="mt-1 px-1 text-[11px] text-amber-700 dark:text-amber-400">
+                        {tr("Contact details hidden for safety", "ለደህንነት ሲባል የግንኙነት ዝርዝሮች ተደብቀዋል")}
                       </span>
                     )}
                   </li>
@@ -187,29 +221,30 @@ export function BookingChatModal({
           )}
         </div>
 
-        {/* Composer */}
         <form
           onSubmit={handleSubmit}
-          className="flex shrink-0 items-end gap-2 border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          className="flex shrink-0 items-end gap-2 border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4"
         >
           <textarea
             ref={inputRef}
             rows={1}
-            placeholder={viewer === "admin" ? "Send a message as admin…" : "Type a message…"}
+            placeholder={
+              viewer === "admin" ? tr("Send a message as admin...", "እንደ አስተዳዳሪ መልዕክት ይላኩ...") : tr("Write a message...", "መልዕክት ይጻፉ...")
+            }
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={handleKeyDown}
-            className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-input bg-background px-3.5 py-2.5 text-base outline-hidden focus:border-accent sm:text-sm"
+            className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-input bg-background px-3.5 py-2.5 text-base text-foreground outline-hidden focus:border-accent sm:text-sm"
             maxLength={1000}
-            aria-label="Message"
+            aria-label={tr("Message", "መልዕክት")}
           />
           <button
             type="submit"
             disabled={!text.trim() || sending}
-            aria-label="Send message"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
+            aria-label={tr("Send message", "መልዕክት ላክ")}
+            className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-4 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-95 disabled:opacity-40"
           >
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            {sending ? tr("Sending...", "በመላክ ላይ...") : tr("Send", "ላክ")}
           </button>
         </form>
       </div>

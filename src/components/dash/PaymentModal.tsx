@@ -1,8 +1,9 @@
-import React, { useState } from "react";
-import { CreditCard, ShieldCheck, X, Building, Smartphone, ExternalLink, RefreshCw } from "lucide-react";
+import React, { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
+import { useI18n } from "@/lib/i18n";
+import { validatePaymentReference } from "@/lib/listing-validation";
 import { toast } from "sonner";
-import { btn, btnAccent } from "./parts";
+import { btn, btnAccent, input } from "./parts";
 import { formatETB } from "@/lib/listings";
 
 export interface PaymentModalProps {
@@ -12,8 +13,10 @@ export interface PaymentModalProps {
 }
 
 export function PaymentModal({ booking, onClose, onSuccess }: PaymentModalProps) {
+  const { lang, tr } = useI18n();
   const [method, setMethod] = useState<string>("chapa");
   const [reference, setReference] = useState<string>("");
+  const [refError, setRefError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [initializingChapa, setInitializingChapa] = useState(false);
   const [chapaData, setChapaData] = useState<{ checkoutUrl: string; txRef: string } | null>(null);
@@ -33,13 +36,15 @@ export function PaymentModal({ booking, onClose, onSuccess }: PaymentModalProps)
         txRef: res.txRef,
       });
 
-      // Open Chapa checkout window
       window.open(res.checkoutUrl, "_blank", "noopener,noreferrer");
-      toast.success("Chapa checkout initiated", {
-        description: "Complete your payment on Chapa, then click 'Verify Payment Status' below.",
+      toast.success(tr("Chapa checkout initiated", "የቻፓ ክፍያ ተጀምሯል"), {
+        description: tr(
+          "Complete your payment on Chapa, then click 'Verify Payment Status' below.",
+          "ክፍያዎን በቻፓ ላይ ያጠናቅቁ፣ ከዚያ ከታች ያለውን 'የክፍያ ሁኔታ አረጋግጥ' የሚለውን ይጫኑ።",
+        ),
       });
     } catch (err: any) {
-      toast.error(err?.message || "Failed to initialize Chapa payment gateway");
+      toast.error(err?.message || tr("Failed to initialize Chapa payment gateway", "የቻፓ ክፍያ መግቢያን መጀመር አልተቻለም"));
     } finally {
       setInitializingChapa(false);
     }
@@ -50,13 +55,22 @@ export function PaymentModal({ booking, onClose, onSuccess }: PaymentModalProps)
     setVerifyingChapa(true);
     try {
       await api.verifyChapaPayment(chapaData.txRef);
-      toast.success("Payment verified with provider!", {
-        description: "Your payment reference was recorded and queued for administration approval.",
+      toast.success(tr("Payment verified with provider!", "ክፍያው በአቅራቢው ተረጋግጧል!"), {
+        description: tr(
+          "Your payment reference was recorded and queued for administration approval.",
+          "የክፍያ ማጣቀሻዎ ተመዝግቦ ለአስተዳደር ማረጋገጫ ተልኳል።",
+        ),
       });
       onSuccess();
       onClose();
     } catch (err: any) {
-      toast.error(err?.message || "Payment verification failed. Please complete checkout on Chapa first.");
+      toast.error(
+        err?.message ||
+          tr(
+            "Payment verification failed. Please complete checkout on Chapa first.",
+            "የክፍያ ማረጋገጫ አልተሳካም። እባክዎ መጀመሪያ ክፍያውን በቻፓ ላይ ያጠናቅቁ።",
+          ),
+      );
     } finally {
       setVerifyingChapa(false);
     }
@@ -64,8 +78,10 @@ export function PaymentModal({ booking, onClose, onSuccess }: PaymentModalProps)
 
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reference.trim()) {
-      toast.error("Please provide the transaction reference or confirmation number.");
+    const err = validatePaymentReference(reference, lang);
+    setRefError(err);
+    if (err) {
+      toast.error(err);
       return;
     }
 
@@ -75,201 +91,223 @@ export function PaymentModal({ booking, onClose, onSuccess }: PaymentModalProps)
         method,
         reference: reference.trim(),
       });
-      toast.success("Payment submitted for verification", {
-        description: "FaydaRent administration will verify the transaction code and confirm your booking.",
+      toast.success(tr("Payment submitted for verification", "ክፍያው ለማረጋገጫ ተልኳል"), {
+        description: tr(
+          "FaydaRent administration will verify the transaction code and confirm your booking.",
+          "የፋይዳሬንት አስተዳደር የግብይት ቁጥሩን አረጋግጦ ቦታ ማስያዝዎን ያጸድቃል።",
+        ),
       });
       onSuccess();
       onClose();
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to submit payment reference");
+    } catch (errObj: any) {
+      toast.error(errObj?.message || tr("Failed to submit payment reference", "የክፍያ ማጣቀሻ መላክ አልተቻለም"));
     } finally {
       setSubmitting(false);
     }
   };
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !submitting && !initializingChapa && !verifyingChapa) onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose, submitting, initializingChapa, verifyingChapa]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/15 text-accent">
-              <CreditCard className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="font-bold text-base">Secure Rental Payment</h3>
-              <p className="text-xs text-muted-foreground">FaydaRent Escrow & Admin Verification</p>
-            </div>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 backdrop-blur-xs sm:items-center sm:p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !submitting && !initializingChapa && !verifyingChapa) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={tr("Secure Rental Payment", "ደህንነቱ የተጠበቀ የኪራይ ክፍያ")}
+    >
+      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-lift">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+              {tr("Escrow checkout", "የኤስክሮ ክፍያ")}
+            </p>
+            <h3 className="mt-0.5 truncate font-display text-base font-bold text-foreground">
+              {tr("Secure Rental Payment", "ደህንነቱ የተጠበቀ የኪራይ ክፍያ")}
+            </h3>
+            <p className="truncate text-xs text-muted-foreground">
+              {tr("FaydaRent Escrow & Admin Verification", "የፋይዳሬንት ኤስክሮ እና አስተዳደራዊ ማረጋገጫ")}
+            </p>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted">
-            <X className="h-4 w-4" />
+          <button type="button" onClick={onClose} aria-label={tr("Close modal", "መስኮቱን ዝጋ")} className={btn}>
+            {tr("Close", "ዝጋ")}
           </button>
         </div>
 
-        {/* Pricing Breakdown Snapshot */}
-        <div className="mt-4 rounded-xl border border-border bg-muted/40 p-4 space-y-2 text-xs">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">
-              Base Rental ({booking.duration_units ?? booking.units ?? 1} {booking.duration_unit ?? "days"})
-            </span>
-            <span className="font-medium">{formatETB(baseAmount)}</span>
-          </div>
-          {serviceFee > 0 && (
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Platform Service Fee</span>
-              <span className="font-medium">{formatETB(serviceFee)}</span>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+          <div className="space-y-2 rounded-xl border border-border bg-muted/35 p-4 text-xs">
+            <div className="flex flex-wrap justify-between gap-2">
+              <span className="text-muted-foreground">
+                {tr("Base Rental", "መሰረታዊ ኪራይ")} ({booking.duration_units ?? booking.units ?? 1}{" "}
+                {booking.duration_unit === "months" ? tr("months", "ወራት") : booking.duration_unit === "days" ? tr("days", "ቀናት") : booking.duration_unit ?? tr("days", "ቀናት")})
+              </span>
+              <span className="font-mono font-medium text-foreground tabular-price">{formatETB(baseAmount)}</span>
             </div>
-          )}
-          {depositAmount > 0 && (
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Security Deposit (Refundable upon return)</span>
-              <span className="font-medium">{formatETB(depositAmount)}</span>
-            </div>
-          )}
-          <div className="border-t border-border pt-2 flex justify-between font-bold text-sm text-foreground">
-            <span>Total Payable</span>
-            <span className="text-accent">{formatETB(totalAmount)}</span>
-          </div>
-        </div>
-
-        {/* Payment Methods */}
-        <div className="mt-5 space-y-4 text-xs">
-          <div>
-            <label className="block text-xs font-semibold mb-2">Select Payment Method</label>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => setMethod("chapa")}
-                className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-xs font-medium transition ${
-                  method === "chapa"
-                    ? "border-accent bg-accent/10 text-accent font-semibold"
-                    : "border-border hover:bg-muted"
-                }`}
-              >
-                <CreditCard className="h-4 w-4" />
-                Chapa (Telebirr/CBE)
-              </button>
-              <button
-                type="button"
-                onClick={() => setMethod("telebirr")}
-                className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-xs font-medium transition ${
-                  method === "telebirr"
-                    ? "border-accent bg-accent/10 text-accent font-semibold"
-                    : "border-border hover:bg-muted"
-                }`}
-              >
-                <Smartphone className="h-4 w-4" />
-                Telebirr Direct
-              </button>
-              <button
-                type="button"
-                onClick={() => setMethod("cbe_birr")}
-                className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-xs font-medium transition ${
-                  method === "cbe_birr"
-                    ? "border-accent bg-accent/10 text-accent font-semibold"
-                    : "border-border hover:bg-muted"
-                }`}
-              >
-                <Building className="h-4 w-4" />
-                CBE Transfer
-              </button>
+            {serviceFee > 0 && (
+              <div className="flex flex-wrap justify-between gap-2">
+                <span className="text-muted-foreground">{tr("Platform Service Fee", "የመድረክ አገልግሎት ክፍያ")}</span>
+                <span className="font-mono font-medium text-foreground tabular-price">{formatETB(serviceFee)}</span>
+              </div>
+            )}
+            {depositAmount > 0 && (
+              <div className="flex flex-wrap justify-between gap-2">
+                <span className="text-muted-foreground">{tr("Security Deposit (Refundable upon return)", "የዋስትና ተቀማጭ (ሲመለስ የሚመለስ)")}</span>
+                <span className="font-mono font-medium text-foreground tabular-price">{formatETB(depositAmount)}</span>
+              </div>
+            )}
+            <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-2.5 text-sm font-bold text-foreground">
+              <span>{tr("Total Payable", "ጠቅላላ የሚከፈል")}</span>
+              <span className="font-mono text-accent tabular-price">{formatETB(totalAmount)}</span>
             </div>
           </div>
 
-          {method === "chapa" ? (
-            /* Chapa Flow */
-            <div className="rounded-xl border border-accent/20 bg-accent/5 p-4 space-y-3">
-              <p className="text-foreground font-semibold">Pay via Chapa Online Gateway</p>
-              <p className="text-muted-foreground text-[11px] leading-relaxed">
-                Chapa securely accepts <strong>Telebirr</strong>, <strong>CBE Birr</strong>, <strong>Awash</strong>, and debit cards. Funds are placed in FaydaRent escrow custody until return.
-              </p>
+          <div className="mt-5 space-y-4 text-xs">
+            <div>
+              <label className="mb-2 block text-xs font-semibold text-foreground">{tr("Select Payment Method", "የክፍያ ዘዴ ይምረጡ")}</label>
+              <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
+                {[
+                  { id: "chapa", title: tr("Chapa Gateway", "ቻፓ"), sub: tr("Telebirr / CBE / Card", "ቴሌብር / ሲቢኢ / ካርድ") },
+                  { id: "telebirr", title: tr("Telebirr Direct", "ቴሌብር ቀጥታ"), sub: tr("Till transfer", "የነጋዴ ቁጥር ዝውውር") },
+                  { id: "cbe_birr", title: tr("CBE Transfer", "የንግድ ባንክ ዝውውር"), sub: tr("Bank deposit", "የባንክ ገቢ") },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setMethod(opt.id);
+                      setRefError(null);
+                    }}
+                    className={`rounded-xl border p-3 text-left transition-colors ${
+                      method === opt.id
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-border bg-background text-foreground hover:bg-muted/60"
+                    }`}
+                  >
+                    <p className="text-xs font-semibold">{opt.title}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">{opt.sub}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
 
-              {!chapaData ? (
-                <button
-                  type="button"
-                  onClick={handleChapaInitialize}
-                  disabled={initializingChapa}
-                  className={btnAccent + " w-full font-bold py-2.5 flex items-center justify-center gap-2"}
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  {initializingChapa ? "Opening Gateway…" : `Pay ${formatETB(totalAmount)} with Chapa`}
-                </button>
-              ) : (
-                <div className="space-y-3 pt-2">
-                  <div className="rounded-lg border border-border bg-background p-3 text-xs space-y-1">
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Transaction Ref:</span>
-                      <span className="font-mono font-semibold text-foreground">{chapaData.txRef}</span>
-                    </div>
-                    <a
-                      href={chapaData.checkoutUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-accent hover:underline text-[11px] font-medium pt-1"
-                    >
-                      Re-open Chapa Checkout                     </a>
-                  </div>
+            {method === "chapa" ? (
+              <div className="space-y-3 rounded-xl border border-accent/25 bg-accent-soft/40 p-4">
+                <p className="font-semibold text-foreground">{tr("Pay via Chapa Online Gateway", "በቻፓ ኦንላይን ይክፈሉ")}</p>
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  {tr(
+                    "Chapa securely accepts Telebirr, CBE Birr, Awash, and debit cards. Funds remain safeguarded in FaydaRent escrow custody until return.",
+                    "ቻፓ ቴሌብር፣ ሲቢኢ ብር፣ አዋሽ እና የዴቢት ካርዶችን በደህንነት ይቀበላል። ንብረቱ እስኪመለስ ድረስ ገንዘቡ በፋይዳሬንት ኤስክሮ ጥበቃ ስር ይቆያል።",
+                  )}
+                </p>
 
+                {!chapaData ? (
                   <button
                     type="button"
-                    onClick={handleChapaVerify}
-                    disabled={verifyingChapa}
-                    className={btnAccent + " w-full font-bold py-2.5 flex items-center justify-center gap-2"}
+                    onClick={handleChapaInitialize}
+                    disabled={initializingChapa}
+                    className={btnAccent + " w-full justify-center py-2.5 font-bold"}
                   >
-                    <RefreshCw className={`h-4 w-4 ${verifyingChapa ? "animate-spin" : ""}`} />
-                    {verifyingChapa ? "Verifying with Chapa…" : "Verify Payment Status"}
+                    {initializingChapa ? tr("Opening Gateway...", "መግቢያው በመከፈት ላይ...") : tr(`Pay ${formatETB(totalAmount)} with Chapa`, `በቻፓ ${formatETB(totalAmount)} ይክፈሉ`)}
+                  </button>
+                ) : (
+                  <div className="space-y-3 pt-1">
+                    <div className="space-y-1.5 rounded-lg border border-border bg-background p-3 text-xs">
+                      <div className="flex flex-wrap justify-between gap-2 text-muted-foreground">
+                        <span>{tr("Transaction Ref", "የግብይት መለያ")}</span>
+                        <span className="break-all font-mono font-semibold text-foreground">{chapaData.txRef}</span>
+                      </div>
+                      <a
+                        href={chapaData.checkoutUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block pt-1 text-[11px] font-semibold text-accent hover:underline"
+                      >
+                        {tr("Re-open Chapa Checkout", "የቻፓ መክፈያውን እንደገና ክፈት")}
+                      </a>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleChapaVerify}
+                      disabled={verifyingChapa}
+                      className={btnAccent + " w-full justify-center py-2.5 font-bold"}
+                    >
+                      {verifyingChapa ? tr("Verifying with Chapa...", "ከቻፓ ጋር በማረጋገጥ ላይ...") : tr("Verify Payment Status", "የክፍያ ሁኔታን አረጋግጥ")}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <form noValidate onSubmit={handleManualSubmit} className="space-y-4">
+                <div className="space-y-1 rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-xs">
+                  <p className="font-semibold text-foreground">{tr("FaydaRent Escrow Account Details", "የፋይዳሬንት ኤስክሮ ሂሳብ ዝርዝር")}</p>
+                  {method === "telebirr" && (
+                    <p className="text-muted-foreground">
+                      {tr("Telebirr Till Number:", "የቴሌብር ነጋዴ ቁጥር:")}{" "}
+                      <strong className="font-mono text-foreground">982341</strong> ({tr("FaydaRent Operations", "ፋይዳሬንት ኦፕሬሽንስ")})
+                    </p>
+                  )}
+                  {method === "cbe_birr" && (
+                    <p className="text-muted-foreground">
+                      {tr("Commercial Bank of Ethiopia (CBE) A/C:", "የኢትዮጵያ ንግድ ባንክ ሂሳብ ቁጥር:")}{" "}
+                      <strong className="font-mono text-foreground">1000459201948</strong> ({tr("FaydaRent Escrow", "ፋይዳሬንት ኤስክሮ")})
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                    {tr("Transaction Reference Code / Receipt Number", "የግብይት መለያ ቁጥር / የደረሰኝ ቁጥር")}{" "}
+                    <span className="text-destructive">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={64}
+                    value={reference}
+                    onChange={(e) => {
+                      setReference(e.target.value);
+                      if (refError) setRefError(null);
+                    }}
+                    placeholder={tr("e.g. FT2611928472 or 1000459201948", "ለምሳሌ FT2611928472 ወይም 1000459201948")}
+                    className={input + " font-mono text-xs" + (refError ? " border-destructive" : "")}
+                  />
+                  {refError && <p className="mt-1 text-xs text-destructive">{refError}</p>}
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+                  <button type="button" onClick={onClose} disabled={submitting} className={btn}>
+                    {tr("Cancel", "ሰርዝ")}
+                  </button>
+                  <button type="submit" disabled={submitting} className={btnAccent + " px-4 font-bold"}>
+                    {submitting ? tr("Submitting...", "በመላክ ላይ...") : tr("Submit Transaction Code", "የግብይት ቁጥር ላክ")}
                   </button>
                 </div>
-              )}
+              </form>
+            )}
+
+            <div className="space-y-1 rounded-xl border border-border bg-muted/25 p-3.5 text-[11px] text-muted-foreground">
+              <p className="font-semibold text-foreground">{tr("Platform Escrow Protection", "የመድረክ ኤስክሮ ጥበቃ")}</p>
+              <p className="leading-relaxed">
+                {tr(
+                  "Your payment is safeguarded in platform custody. Present your Check-in Passcode at physical handover, and owner payouts are released only after verified inspection.",
+                  "ክፍያዎ በመድረኩ ጥበቃ ስር ይቀመጣል። በርክክብ ወቅት የመረከቢያ ሚስጥር ቁጥርዎን ያሳዩ፤ ለባለቤቱ ክፍያ የሚለቀቀው ከተረጋገጠ ፍተሻ በኋላ ብቻ ነው።",
+                )}
+              </p>
             </div>
-          ) : (
-            /* Manual CBE / Telebirr Direct Reference Submission */
-            <form onSubmit={handleManualSubmit} className="space-y-4">
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs space-y-1">
-                <p className="font-semibold text-foreground">FaydaRent Escrow Account Details:</p>
-                {method === "telebirr" && (
-                  <p className="text-muted-foreground">
-                    Telebirr Till Number: <strong>982341</strong> (Account: FaydaRent Operations).
-                  </p>
-                )}
-                {method === "cbe_birr" && (
-                  <p className="text-muted-foreground">
-                    Commercial Bank of Ethiopia (CBE) A/C: <strong>1000459201948</strong> (FaydaRent Escrow).
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold mb-1">
-                  Transaction Reference Code / Receipt Number <span className="text-destructive">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={reference}
-                  onChange={(e) => setReference(e.target.value)}
-                  placeholder="e.g. FT2611928472 or 1000459201948"
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs font-mono focus:border-accent focus:outline-hidden"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-border">
-                <button type="button" onClick={onClose} disabled={submitting} className={btn}>
-                  Cancel
-                </button>
-                <button type="submit" disabled={submitting} className={btnAccent + " font-bold px-4"}>
-                  {submitting ? "Submitting…" : "Submit Transaction Code"}
-                </button>
-              </div>
-            </form>
-          )}
-
-          <div className="rounded-xl border border-border bg-muted/20 p-3 text-[11px] text-muted-foreground space-y-1">
-            <span className="font-semibold text-foreground flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> Platform Escrow Protection:
-            </span>
-            <p>
-              Your payment is safeguarded in platform custody. Renters must provide their Check-in Passcode at physical asset handover, and funds are disbursed to owners only following the return inspection.
-            </p>
           </div>
         </div>
       </div>
