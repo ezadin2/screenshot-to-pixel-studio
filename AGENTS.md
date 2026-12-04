@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Agreement creation must send bookingId, listingId and renterId: the live API rejects a missing renterId with 400, and owner booking projections hide it, so resolveRenterId recovers it from records the owner can read.
+- Failed post-check-in agreement saves remain recoverable from the owner's rental request, and the renter agreement list refreshes while open so both accounts read the same saved record.
+
+## Project rules
+- This project runs a copy of ezadin2/starter-app-clone (the primary FaydaRent app); presentation from ezadin2/screenshot-perfect is adapted selectively, never its mock client. Why: one real app with real data boundaries.
+- Colors and fonts live only as tokens in src/styles.css. Why: one central design system.

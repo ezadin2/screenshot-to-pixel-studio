@@ -1,0 +1,13 @@
+# FAYDARENT integration
+- [x] Inspect both source archives and public live reference; map selective reuse.
+- [x] Prepare integration plan and identify preservation risks.
+- [x] Resolve final destination — user chose downloadable changes to apply to starter-app-clone.
+- [x] Bring starter-app-clone into this project as the running baseline (61 existing tests pass).
+- [x] Central design tokens: emerald, ivory, champagne gold, charcoal; Inter + Fraunces.
+- [ ] Replace ~50 hardcoded color utilities with semantic tokens.
+- [ ] Package inspected changed source files with an application guide for the primary repository.
+- [ ] Integrate design system and shared workspace presentation in the resolved primary destination.
+- [ ] Integrate owner and renter presentation while retaining real workflows.
+- [ ] Refine public marketplace across all rental categories.
+- [ ] Run existing tests and desktop/tablet/mobile checks.
+- [ ] Verify authenticated flows — requires existing service access and authorized sessions.
